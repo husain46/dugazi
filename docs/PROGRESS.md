@@ -44,7 +44,16 @@
 - `src/lib/sound.ts`: Zustand `useSound` (off by default, saved in localStorage) + `play("swoosh"|"tick"|"bag")`. Howler loads lazily on first play; if `/assets/sfx/<name>.mp3` is missing it plays a generated WAV tone. Swoosh on route change, tick on nav hover + toggle on, bag when the bag count goes up.
 - Header: sound toggle (animated bars + On/Off). **Light variant**: any section with `data-theme="light"` under the header switches it to wine text, navy DZ mark, cream glass pill, burgundy bag badge (rAF-throttled scroll check). Mobile menu always uses the dark variant. `/lab` cream section uses it.
 
+## Assets sort (done, 2026-12-09)
+- `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
+- Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
+- Extras not in products.ts (no prices invented): `extra-cult-tee`, `extra-dz-angel-tee`, `extra-side-print-tee`, `extra-gandaberunda-tee`, `extra-cream-shorts`.
+- `film/hero.jpg` (Rugby Polo model), `models/real-1.jpg` (Osseous at the court), `film/reel-1.mp4` (creator reel), `logo/dz-logo.png` (156px IG avatar crop).
+- Full map + refs per prompt + missing list: `docs/ASSETS.md`.
+
 ## Known issues / notes
+- Logo: real mark has thinner strokes than `Logo.tsx` (≈4.5 vs 7). Same shape. Need the vector file before changing it.
+- No founder photo found. Keep the silhouette placeholder.
 - Cream sections must carry `data-theme="light"` so the header + cursor flip.
 - Search icon is a placeholder (no search yet). Bag icon has no drawer yet (prompt 10).
 - `cacheComponents` is on: route segment configs like `dynamicParams` are not allowed; use `generateStaticParams` + Suspense instead.
@@ -53,5 +62,5 @@
 - DZ logo: inline SVG in `Logo.tsx` (from blueprint). Drop the official file in `public/assets/logo/` to compare.
 
 ## Assets still needed
-All of them (see CLAUDE.md → Assets). Placeholders are used until prompt 13.
+See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.

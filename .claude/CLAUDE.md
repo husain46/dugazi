@@ -13,6 +13,7 @@ Read this first in every chat. It is the full context. Do not ask me questions t
   6. Update `docs/PROGRESS.md`: mark the prompt done, list what was built, list any known issues and any assets still needed.
   7. `git add -A`, commit `prompt NN: <short summary>`, `git push origin main`.
   8. Reply with a SHORT report: what's done, what to check on localhost:3000, what assets I should add.
+- Before building any section, check docs/ASSETS.md and look at the matching _refs/sorted/<category>/ images for that section.
 - If I say `Run prompts 05 and 06`, do both in order, commit after each.
 - If a required asset is missing, NEVER wait for it. Build with a good-looking placeholder (see Placeholders) and list it in PROGRESS.md.
 - Keep code simple and clean (Karpathy guidelines). No unused files, no giant abstractions.
