@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Anton, Instrument_Serif, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import Footer from "@/components/Footer";
 import Grain from "@/components/Grain";
+import Header from "@/components/Header";
 import SmoothScroll from "@/components/SmoothScroll";
 import "./globals.css";
 
@@ -27,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-svh bg-burgundy text-cream">
         <SmoothScroll />
+        <Header />
         {children}
+        <Footer />
         <Grain />
       </body>
     </html>

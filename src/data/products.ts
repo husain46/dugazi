@@ -23,7 +23,7 @@ export const products: Product[] = [
   { name: "Linen Club Polo", slug: "linen-club-polo", price: 1085, gsm: 180, colours: ["Fawn", "Sea Green"], category: "polo", fit: "regular", drop: "RECORD 03" },
   { name: "Heritage Rugby Polo", slug: "heritage-rugby-polo", price: 1395, gsm: 240, colours: ["Green-Blue stripe"], category: "polo", fit: "regular", drop: "RECORD 03" },
   { name: "Authentic Jogger", slug: "authentic-jogger", price: 1195, gsm: 280, colours: ["Black"], category: "jogger", fit: "relaxed", drop: "RECORD 03" },
-  { name: "Revolutionary Jogger", slug: "revolutionary-jogger", price: 1195, gsm: 280, colours: ["Sand Beige"], category: "jogger", fit: "relaxed", drop: "RECORD 03" },
+  { name: "Revolutionary Jogger", slug: "revolutionary-jogger", price: 1195, gsm: 280, colours: ["Sand Beige", "Black"], category: "jogger", fit: "relaxed", drop: "RECORD 03" },
   { name: "Heavy Jogger", slug: "heavy-jogger", price: 1195, gsm: 270, colours: ["Grey Melange"], category: "jogger", fit: "relaxed", drop: "RECORD 03" },
   { name: "DZ Leisure Pants", slug: "dz-leisure-pants", price: 1195, gsm: 240, colours: ["Navy"], category: "pants", fit: "relaxed", drop: "RECORD 03" },
 ];
@@ -39,7 +39,7 @@ export const looks: Look[] = [
   { model: 2, top: { slug: "robotic-angel-tee", colour: "Black" }, bottom: { slug: "revolutionary-jogger", colour: "Sand Beige" } },
   { model: 3, top: { slug: "osseous-tee", colour: "Beige" }, bottom: { slug: "heavy-jogger", colour: "Grey Melange" } },
   { model: 4, top: { slug: "linen-club-polo", colour: "Fawn" }, bottom: { slug: "dz-leisure-pants", colour: "Navy" } },
-  { model: 5, top: { slug: "crest-polo", colour: "Royal Navy" }, bottom: { slug: "revolutionary-jogger", colour: "Sand Beige" } },
+  { model: 5, top: { slug: "crest-polo", colour: "Royal Navy" }, bottom: { slug: "revolutionary-jogger", colour: "Black" } },
 ];
 
 export const formatPrice = (n: number) => `₹${n.toLocaleString("en-IN")}`;

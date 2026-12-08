@@ -49,3 +49,43 @@ html.lenis body {
 .lenis.lenis-stopped {
   overflow: hidden;
 }
+
+/* ---------- components ---------- */
+
+/* Price tag: clipped top corners + punched eyelet */
+.price-tag {
+  clip-path: polygon(22% 0, 78% 0, 100% 16%, 100% 100%, 0 100%, 0 16%);
+  mask: radial-gradient(circle at 50% 21px, transparent 5px, #000 5.5px);
+  -webkit-mask: radial-gradient(circle at 50% 21px, transparent 5px, #000 5.5px);
+}
+.tag-sway {
+  transform-origin: 50% 0;
+  animation: tag-sway 4.8s ease-in-out infinite;
+}
+.tag-sway:hover {
+  animation-duration: 1.6s;
+}
+@keyframes tag-sway {
+  0%, 100% { rotate: 4deg; }
+  50% { rotate: -5deg; }
+}
+
+.hotspot-pulse {
+  animation: hotspot-pulse 2.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+@keyframes hotspot-pulse {
+  0% { scale: 0.5; opacity: 0.9; }
+  100% { scale: 1.6; opacity: 0; }
+}
+
+.bag-pop {
+  animation: bag-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes bag-pop {
+  0% { scale: 0.4; }
+  100% { scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-sway, .hotspot-pulse, .bag-pop { animation: none; }
+}
