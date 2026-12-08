@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Anton, Instrument_Serif, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import Cursor from "@/components/Cursor";
 import Footer from "@/components/Footer";
 import Grain from "@/components/Grain";
 import Header from "@/components/Header";
+import PageTransition from "@/components/PageTransition";
+import Preloader, { preloaderScript } from "@/components/Preloader";
 import SmoothScroll from "@/components/SmoothScroll";
 import "./globals.css";
 
@@ -26,12 +29,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${anton.variable} ${instrumentSerif.variable} ${interTight.variable} ${jetbrainsMono.variable} antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: preloaderScript }} />
+      </head>
       <body className="min-h-svh bg-burgundy text-cream">
         <SmoothScroll />
+        <Preloader />
         <Header />
         {children}
         <Footer />
+        <PageTransition />
+        <Cursor />
         <Grain />
       </body>
     </html>

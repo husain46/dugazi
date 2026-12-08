@@ -52,7 +52,7 @@ function Kit({ tone, onAdd }: { tone: Tone; onAdd: () => void }) {
   const muted = light ? "text-burgundy" : "text-tan";
 
   return (
-    <section className={`relative overflow-hidden px-6 py-24 md:px-10 md:py-32 ${SURFACES[tone]}`}>
+    <section data-theme={light ? "light" : undefined} className={`relative overflow-hidden px-6 py-24 md:px-10 md:py-32 ${SURFACES[tone]}`}>
       {!light && <Grain absolute opacity={0.08} />}
       <div className="relative mx-auto max-w-[1400px] space-y-24">
         <Row label={`${tone} / section heading`} muted={muted}>

@@ -7,7 +7,8 @@ import { gsap } from "gsap";
 import Logo from "@/components/ui/Logo";
 import { lenis } from "@/components/SmoothScroll";
 import { reducedMotion } from "@/lib/motion";
-import { useBagCount } from "@/store/bag";
+import { play, useSound } from "@/lib/sound";
+import { useBag, useBagCount } from "@/store/bag";
 
 const NAV = [
   { href: "/shop", label: "Shop" },
@@ -17,15 +18,46 @@ const NAV = [
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
+  const [onCream, setOnCream] = useState(false);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const count = useBagCount();
+  const light = onCream && !open;
 
+  // glass pill after 40px; light variant while a data-theme="light" section sits under the header
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      setScrolled(window.scrollY > 40);
+      const y = 36;
+      setOnCream(
+        [...document.querySelectorAll("[data-theme='light']")].some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.top <= y && r.bottom >= y;
+        }),
+      );
+    };
+    const schedule = () => (raf ||= requestAnimationFrame(check));
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [pathname]);
+
+  // sound: restore the saved choice; bag sound when the count goes up
+  useEffect(() => {
+    useSound.getState().hydrate();
+    let prev = useBag.getState().items.reduce((n, x) => n + x.qty, 0);
+    return useBag.subscribe((s) => {
+      const n = s.items.reduce((a, x) => a + x.qty, 0);
+      if (n > prev) play("bag");
+      prev = n;
+    });
   }, []);
 
   // close the menu on navigation
@@ -39,14 +71,18 @@ export default function Header() {
     <>
       <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-5 md:pt-4">
         <div
-          className={`mx-auto flex h-14 max-w-[1400px] items-center justify-between rounded-[18px] border px-4 transition-[background-color,border-color,backdrop-filter,box-shadow] duration-500 md:h-16 md:px-6 ${
+          className={`mx-auto flex h-14 max-w-[1400px] items-center justify-between rounded-[18px] border px-4 transition-[background-color,border-color,backdrop-filter,box-shadow,color] duration-500 md:h-16 md:px-6 ${
+            light ? "text-wine" : "text-cream"
+          } ${
             scrolled && !open
-              ? "border-cream/16 bg-wine/45 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.7)] backdrop-blur-[14px]"
+              ? light
+                ? "border-wine/12 bg-cream/70 shadow-[0_20px_50px_-30px_rgb(75_10_20/0.35)] backdrop-blur-[14px]"
+                : "border-cream/16 bg-wine/45 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.7)] backdrop-blur-[14px]"
               : "border-transparent bg-transparent"
           }`}
         >
-          <Link href="/" aria-label="DUGAZI home" className="flex items-center gap-3 text-cream">
-            <Logo className="size-9 md:size-10" />
+          <Link href="/" aria-label="DUGAZI home" className="flex items-center gap-3">
+            <Logo className={`size-9 transition-colors duration-500 md:size-10 ${light ? "text-navy" : ""}`} />
             <span className="hidden font-display text-xl uppercase tracking-[0.06em] sm:block">Dugazi</span>
           </Link>
 
@@ -56,29 +92,31 @@ export default function Header() {
                 key={n.href}
                 href={n.href}
                 aria-current={pathname.startsWith(n.href) ? "page" : undefined}
-                className="group relative py-2 text-[12px] font-semibold uppercase tracking-[0.2em] text-cream"
+                onMouseEnter={() => play("tick")}
+                className="group relative py-2 text-[12px] font-semibold uppercase tracking-[0.2em]"
               >
                 {n.label}
-                <span className="absolute inset-x-0 bottom-0.5 h-px origin-right scale-x-0 bg-cream transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover:origin-left group-hover:scale-x-100 group-aria-[current=page]:scale-x-100" />
+                <span className="absolute inset-x-0 bottom-0.5 h-px origin-right scale-x-0 bg-current transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover:origin-left group-hover:scale-x-100 group-aria-[current=page]:scale-x-100" />
               </Link>
             ))}
           </nav>
 
-          <div className="flex items-center gap-1 text-cream">
-            <button type="button" aria-label="Search" className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-cream/10 md:grid">
+          <div className="flex items-center gap-1">
+            <SoundToggle />
+            <button type="button" aria-label="Search" className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-current/10 md:grid">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <circle cx="10.5" cy="10.5" r="6.5" />
                 <path d="m15.5 15.5 5 5" />
               </svg>
             </button>
-            <button type="button" aria-label={`Bag, ${count} items`} className="relative grid size-11 place-items-center rounded-full transition-colors hover:bg-cream/10">
+            <button type="button" aria-label={`Bag, ${count} items`} className="relative grid size-11 place-items-center rounded-full transition-colors hover:bg-current/10">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
                 <path d="M5 8h14l-1 12H6z" />
                 <path d="M9 8V6.5a3 3 0 0 1 6 0V8" strokeLinecap="round" />
               </svg>
               <span
                 key={count}
-                className={`bag-pop absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-cream px-1 font-mono text-[10px] font-semibold text-burgundy ${count ? "" : "hidden"}`}
+                className={`bag-pop absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 font-mono text-[10px] font-semibold ${light ? "bg-burgundy text-cream" : "bg-cream text-burgundy"} ${count ? "" : "hidden"}`}
               >
                 {count}
               </span>
@@ -91,8 +129,8 @@ export default function Header() {
               className="grid size-11 place-items-center rounded-full md:hidden"
             >
               <span className="relative block h-3 w-6">
-                <span className={`absolute left-0 h-px w-full bg-cream transition-[top,rotate] duration-500 ${open ? "top-1.5 rotate-45" : "top-0"}`} />
-                <span className={`absolute left-0 h-px w-full bg-cream transition-[top,rotate] duration-500 ${open ? "top-1.5 -rotate-45" : "top-3"}`} />
+                <span className={`absolute left-0 h-px w-full bg-current transition-[top,rotate] duration-500 ${open ? "top-1.5 rotate-45" : "top-0"}`} />
+                <span className={`absolute left-0 h-px w-full bg-current transition-[top,rotate] duration-500 ${open ? "top-1.5 -rotate-45" : "top-3"}`} />
               </span>
             </button>
           </div>
@@ -100,6 +138,30 @@ export default function Header() {
       </header>
       <MobileMenu open={open} />
     </>
+  );
+}
+
+function SoundToggle() {
+  const { enabled, toggle } = useSound();
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={enabled}
+      aria-label={enabled ? "Sound on" : "Sound off"}
+      className="group flex h-11 items-center gap-2 rounded-full px-3 transition-colors hover:bg-current/10"
+    >
+      <span aria-hidden className="flex h-3.5 items-end gap-[2px]">
+        {[0.5, 1, 0.7, 0.85].map((h, i) => (
+          <span
+            key={i}
+            className={`w-[2px] origin-bottom rounded-full bg-current ${enabled ? "sound-bar" : ""}`}
+            style={{ height: "100%", scale: `1 ${enabled ? h : h * 0.45}`, animationDelay: `${i * -0.23}s` }}
+          />
+        ))}
+      </span>
+      <span className="hidden w-7 text-left font-mono text-[10px] uppercase tracking-[0.16em] lg:block">{enabled ? "On" : "Off"}</span>
+    </button>
   );
 }
 

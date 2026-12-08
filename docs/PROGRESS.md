@@ -3,7 +3,7 @@
 ## Checklist
 - [x] 00 — Setup
 - [x] 01 — Design system + components
-- [ ] 02 — Preloader, cursor, transitions, sound
+- [x] 02 — Preloader, cursor, transitions, sound
 - [ ] 03 — Hero + manifesto
 - [ ] 04 — Walk-up lineup (desktop)
 - [ ] 05 — Lineup hover + mobile walk-up
@@ -34,16 +34,24 @@
 - `SmoothScroll.tsx` exports the `lenis` instance. `src/lib/motion.ts`: `reducedMotion()`, `finePointer()`. All motion off for reduced motion.
 - Hidden `/lab` (noindex, not linked): every component on burgundy, cream and nero. Checked at 1440 and 390.
 - `next.config.ts`: `agentRules: false`, `experimental.agentUpgrade: false`. AGENTS.md deleted and no longer regenerated (removed its .gitignore entry).
-- Look 5 = Crest Polo (Royal Navy) + Revolutionary Jogger **Black** (Black added as a second Revolutionary Jogger colour).
+
+## 02 — Preloader, cursor, transitions, sound (done)
+- **Data fix:** removed invented Black from Revolutionary Jogger (Sand Beige only). Look 5 = Crest Polo (Royal Navy) + Heavy Jogger (Grey Melange). Rule: repeating a bottom across looks is fine; never invent colours or products.
+- `Preloader.tsx`: server-rendered cover. Tan stitch guide → cream thread draws the DZ mark (needle dot rides the stroke), Anton counter 000→100 + progress thread, waits for fonts + window load, cream seam flash, pleated burgundy curtains split. Once per session (`sessionStorage dz-intro`); an inline `<head>` script adds `html.intro-seen` before paint on repeat visits / reduced motion so it never flashes. Stops Lenis while running.
+- `src/lib/intro.ts`: `onIntroDone(cb)` / `introDone()` — hero animations (prompt 03) should start from this.
+- `PageTransition.tsx`: captures internal `<a>` clicks (all next/link), wine + burgundy curtains wipe up, DZ mark flash, scroll reset + `router.push` under cover, curtains leave through the top on the new pathname (4s fallback), `ScrollTrigger.refresh()`. Skipped for reduced motion, modifier clicks, new tabs, same-page/hash links. Back/forward = no curtain.
+- `Cursor.tsx` (fine pointer only): cream needle dot; grows to a soft ring over links/buttons; `data-cursor="View|Drag|Play"` → labelled bubble. Turns burgundy inside `data-theme="light"`. System cursor hidden via `html.has-cursor` (text inputs keep the caret).
+- `src/lib/sound.ts`: Zustand `useSound` (off by default, saved in localStorage) + `play("swoosh"|"tick"|"bag")`. Howler loads lazily on first play; if `/assets/sfx/<name>.mp3` is missing it plays a generated WAV tone. Swoosh on route change, tick on nav hover + toggle on, bag when the bag count goes up.
+- Header: sound toggle (animated bars + On/Off). **Light variant**: any section with `data-theme="light"` under the header switches it to wine text, navy DZ mark, cream glass pill, burgundy bag badge (rAF-throttled scroll check). Mobile menu always uses the dark variant. `/lab` cream section uses it.
 
 ## Known issues / notes
-- Revolutionary Jogger "Black" is an assumption (blueprint mentions real "beige and black pants"). Change it in `products.ts` if DUGAZI sells another colour.
+- Cream sections must carry `data-theme="light"` so the header + cursor flip.
 - Search icon is a placeholder (no search yet). Bag icon has no drawer yet (prompt 10).
-- Header is cream-on-dark only; cream pages will need a light variant when one is built.
 - `cacheComponents` is on: route segment configs like `dynamicParams` are not allowed; use `generateStaticParams` + Suspense instead.
 - `drop` values in products.ts (approved): walk-up pieces = `RECORD 03`, the rest = `SS '26`. Change if the client says otherwise.
-- Walk-up looks (approved): 1 Rugby Polo + Authentic Jogger · 2 Robotic Angel + Revolutionary Jogger (Sand Beige) · 3 Osseous + Heavy Jogger · 4 Linen Club Polo (Fawn) + DZ Leisure Pants · 5 Crest Polo (Royal Navy) + Revolutionary Jogger (Black).
+- Walk-up looks (approved): 1 Rugby Polo + Authentic Jogger · 2 Robotic Angel + Revolutionary Jogger (Sand Beige) · 3 Osseous + Heavy Jogger · 4 Linen Club Polo (Fawn) + DZ Leisure Pants · 5 Crest Polo (Royal Navy) + Heavy Jogger (Grey Melange).
 - DZ logo: inline SVG in `Logo.tsx` (from blueprint). Drop the official file in `public/assets/logo/` to compare.
 
 ## Assets still needed
 All of them (see CLAUDE.md → Assets). Placeholders are used until prompt 13.
+- `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.

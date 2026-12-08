@@ -86,6 +86,22 @@ html.lenis body {
   100% { scale: 1; }
 }
 
+.sound-bar {
+  animation: sound-bar 0.9s ease-in-out infinite alternate;
+}
+@keyframes sound-bar {
+  0% { scale: 1 0.25; }
+  100% { scale: 1 1; }
+}
+
+/* Preloader: hidden before first paint on repeat visits / reduced motion (see preloaderScript) */
+html:not(.intro-seen) { overflow: hidden; }
+.intro-seen #preloader { display: none; }
+
+/* Needle cursor (desktop): hide the system cursor except where text is typed */
+.has-cursor, .has-cursor * { cursor: none !important; }
+.has-cursor :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable]) { cursor: text !important; }
+
 @media (prefers-reduced-motion: reduce) {
-  .tag-sway, .hotspot-pulse, .bag-pop { animation: none; }
+  .tag-sway, .hotspot-pulse, .bag-pop, .sound-bar { animation: none; }
 }
