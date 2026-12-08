@@ -42,4 +42,8 @@ export const looks: Look[] = [
   { model: 5, top: { slug: "crest-polo", colour: "Royal Navy" }, bottom: { slug: "heavy-jogger", colour: "Grey Melange" } },
 ];
 
+/** Real product photo path for a colourway (may not exist yet; check with asset()). Fawn Linen Club Polo is linen-club-polo-2. */
+export const photoPath = ({ slug, colour }: LookItem) =>
+  `/assets/products/${slug}${slug === "linen-club-polo" && colour === "Fawn" ? "-2" : ""}.jpg`;
+
 export const formatPrice = (n: number) => `₹${n.toLocaleString("en-IN")}`;

@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "frames": "node scripts/frames.mjs",
+    "prebuild": "node scripts/frames.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

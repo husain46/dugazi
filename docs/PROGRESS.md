@@ -5,7 +5,7 @@
 - [x] 01 — Design system + components
 - [x] 02 — Preloader, cursor, transitions, sound
 - [x] 03 — Hero + manifesto
-- [ ] 04 — Walk-up lineup (desktop)
+- [x] 04 — Walk-up lineup (desktop) (+ hero fixes)
 - [ ] 05 — Lineup hover + mobile walk-up
 - [ ] 06 — Cotton scenes + Why DZ
 - [ ] 07 — Make your outfit
@@ -55,6 +55,24 @@
 - **Logo fix**: `DZ_PATHS` re-traced from `logo/dz-logo.png` (taller letters, square ends, sharp corners, open D bottom), `DZ_STROKE = 4.5`. Preloader thread uses the same paths/stroke.
 - Checked at 1440×900 and 390×844 (headless Chrome): no console errors. Screenshots in `_refs/screens/prompt-03-hero-*.png` (git-ignored).
 
+## 03b — Hero fixes (done, 2026-12-09)
+- Cutout alpha re-solidified (`hero-cutout.webp`): the lower shirt was 2–10% see-through (rembg), so the letters showed through. Interior now 100% opaque; hair/edge softness kept.
+- Mask fades only the last 8% (`.hero-fade`). The hazy 50% wine wash and the blurred wine blob are gone; the floor is a short, clean fade into deep wine.
+- Model moved down (desktop `bottom:-7svh h:93svh`, mobile `bottom:-2svh h:74svh`): hair clears the header nav.
+- Word top is now `clamp(104px, 100% - 250px - 29.5vw, 27%)` on desktop, so on short laptop screens it rises instead of running into the corner copy. Corner copy has a soft dark text-shadow (`.hero-copy`).
+- Screens: `_refs/screens/hero-fixed-1440.png`, `hero-fixed-1440x760.png`, `hero-fixed-390.png`.
+
+## 04 — Walk-up lineup (done, 2026-12-09)
+- `src/components/home/walkup/`: `Walkup.tsx` (section, pin, GSAP timeline, frame loading, overlays), `scene.ts` (layout, timeline maths, canvas renderer), `figure.ts` (placeholder figure + dissolve masks).
+- Pinned canvas scene, scrubbed. Per look: walks from the back of a burgundy studio to camera (perspective scale, stride, bob, sway, depth fog + depth blur, floor light pool, contact shadow, floor reflection), poses, then steps aside in a noise dissolve with cotton fibres drifting up while the next one walks in. After look 5 he steps back into the line, looks 1–4 materialise left to right; the studio turns dark-to-light (nero top, warm cream floor), reflections strengthen, "DUGAZI — Five looks / RECORD 03 · AVAILABLE NOW" above, 01–05 under the feet, "Only cotton allowed." + Shop the lineup (→ /drop).
+- **Placeholder figures**: faceless cream studio mannequins dressed in each look's real colours (sampled from the product photos): rugby stripes + cream collar, sand jogger with tonal side panel, grey melange, navy pants, etc. Key light, warm rim light, jersey texture. Real product photos sit in the look card (glass, right on desktop / bottom sheet on mobile): photo, name, colour, GSM, price, full-look total, all from `products.ts`. Missing photos show a grained colour swatch.
+- HUD: `RECORD 03 / WALK-UP`, `01 / 05` counter + 5 progress bars. Big Anton look number + serif line per look on the left.
+- **Real assets, automatic**: `scripts/frames.mjs` (runs as `prebuild`, or `npm run frames`) turns `public/assets/walkup/model-N.mp4` into 72 desktop webp frames (1280px) + 36 mobile frames (720px, `model-N/m/`), and `lineup.jpg` into `lineup-m.webp`. Writes `walkup/frames.json`, which `page.tsx` reads at build. Clips that exist replace that look's drawn figure (full-bleed frames, slid + dissolved on exit); `lineup.jpg` fades in over the drawn line (slot numbers hide). Skips clips whose frames are already newer. Tested with a generated clip, then removed.
+- Frames load progressively (every 8th → 4th → 2nd → all, 3 parallel), clip by clip in walk order, starting 1.5 screens before the section; nearest loaded frame is drawn, so it never blocks.
+- Mobile: shorter pin (0.42 vs 0.7 screen-heights per unit, ~3.7 vs ~6.2 screens), half the frames at 720px, DPR cap 1.5 (desktop 1.75), smaller near figure, 2-column look card at the bottom.
+- Reduced motion: no pin, the still final lineup. `photoPath()` added to products.ts (Fawn Linen Club Polo → `linen-club-polo-2.jpg`), `publicJson()` to `lib/assets.ts`.
+- Checked at 1440×900 and 390×844 (headless Chrome), no console errors. Screens: `_refs/screens/p04-*.png`.
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -71,9 +89,15 @@
 - `drop` values in products.ts (approved): walk-up pieces = `RECORD 03`, the rest = `SS '26`. Change if the client says otherwise.
 - Walk-up looks (approved): 1 Rugby Polo + Authentic Jogger · 2 Robotic Angel + Revolutionary Jogger (Sand Beige) · 3 Osseous + Heavy Jogger · 4 Linen Club Polo (Fawn) + DZ Leisure Pants · 5 Crest Polo (Royal Navy) + Heavy Jogger (Grey Melange).
 
+- Walk-up hover, hotspots and line cards per model are prompt 05 (slot x positions come from `layout()` in `walkup/scene.ts`).
+- Walk-up clips are expected 16:9 like `walkup/model-1-start.jpg` (model centred). On 390 portrait the frames are cover-cropped to the centre; keep the model centred in every clip.
+- `public/assets/models/model-1.jpg` (character sheet), `walkup/model-1-start.jpg` + `model-1-end.jpg` (first/last frames for the clip) were added by the client during prompt 04. Not shown on the site; only `model-N.mp4` is picked up. The drawn studio matches these frames (burgundy wall, top spotlight, reflective floor).
+
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.
 - `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
+- `public/assets/walkup/model-1..5.mp4` (walk from the back of the burgundy studio to camera, then pose; 16:9, model centred, ~4–6s) and `walkup/lineup.jpg` (all five in one straight line). Just drop them in and run `npm run build` (or `npm run frames`).
+- Studio product photos for `robotic-angel-tee`, `heavy-jogger`, `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
 - Hero cutout was made from a 1280×1600 photo; a higher-res original (2500px+) would look sharper on 4K screens.

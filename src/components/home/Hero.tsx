@@ -73,7 +73,10 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
       />
 
       {/* layer 1: the word */}
-      <div data-word-scroll className="absolute inset-x-0 top-[14%] flex justify-center md:top-[27%]">
+      <div
+        data-word-scroll
+        className="absolute inset-x-0 top-[14%] flex justify-center md:top-[clamp(104px,calc(100%-250px-29.5vw),27%)]"
+      >
         <h1
           data-hero-in
           aria-label="Dugazi"
@@ -88,9 +91,8 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
       </div>
 
       {/* layer 2: the model, cut out in front of the word */}
-      <div data-model-scroll className="absolute bottom-0 left-1/2 h-[76svh] origin-[50%_30%] -translate-x-1/2 md:h-[95svh]">
+      <div data-model-scroll className="absolute bottom-[-2svh] left-1/2 h-[74svh] origin-[50%_30%] -translate-x-1/2 md:bottom-[-7svh] md:h-[93svh]">
         <div data-model-in data-hero-in className="relative h-full">
-          <div aria-hidden className="absolute inset-x-[14%] bottom-[4%] h-[34%] rounded-[50%] bg-wine/70 blur-3xl" />
           {hasVideo ? (
             <video
               ref={(v) => void (media.current = v)}
@@ -123,7 +125,10 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
       <HeroLens stage={root} media={media} macro={macro} active={lensOn} />
 
       {/* floor + scroll dim */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] bg-linear-to-t from-wine via-wine/50 to-transparent md:h-[24%]" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] bg-[linear-gradient(to_top,var(--color-wine)_0%,rgb(75_10_20/0.92)_22%,rgb(75_10_20/0.55)_55%,rgb(75_10_20/0)_100%)] md:h-[22%]"
+      />
       <div data-dim aria-hidden className="pointer-events-none absolute inset-0 bg-wine opacity-0" />
 
       {/* corner info */}
@@ -131,7 +136,7 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
         data-corners
         className="absolute inset-x-0 bottom-0 z-10 mx-auto grid max-w-[1400px] gap-5 px-5 pb-6 md:flex md:items-end md:justify-between md:px-10 md:pb-9"
       >
-        <div data-corner data-hero-in>
+        <div data-corner data-hero-in className="hero-copy">
           <SlashLabel parts={["Record 03", "SS '26"]} className="text-cream" />
           <p className="mt-3 font-serif text-[clamp(30px,3vw,44px)] italic leading-none text-cream">Only cotton allowed.</p>
           <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-cream-2/75">

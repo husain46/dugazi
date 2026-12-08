@@ -104,7 +104,8 @@ html:not(.intro-seen) { overflow: hidden; }
 
 /* Hero: cut-out fades into the floor; an opaque film feathers into the stage */
 .hero-fade {
-  mask-image: linear-gradient(to bottom, #000 70%, transparent 97%);
+  /* fully opaque; only the last ~8% melts into the floor */
+  mask-image: linear-gradient(to bottom, #000 92%, transparent 100%);
 }
 .hero-feather {
   mask-image: radial-gradient(48% 62% at 50% 42%, #000 55%, transparent 100%);
@@ -134,3 +135,6 @@ html:not(.intro-seen) { overflow: hidden; }
   .tag-sway, .hotspot-pulse, .bag-pop, .sound-bar, .scroll-cue { animation: none; }
   .strike-path { stroke-dashoffset: 0; }
 }
+
+/* Hero corner copy: soft dark lift so it reads over the cream letters */
+.hero-copy { text-shadow: 0 1px 2px rgb(40 4 12 / 0.45), 0 4px 28px rgb(40 4 12 / 0.6); }

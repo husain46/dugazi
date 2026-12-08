@@ -22,6 +22,9 @@ Sorted 2026-12-09 from 3 WhatsApp zips (71 images, 5 videos, no exact duplicates
 | `film/hero.jpg` | Model in Heritage Rugby Polo (front: crest + "05"), stone wall, 1280×1600 | Hero still/poster (03) |
 | `models/real-1.jpg` | Back view, Osseous tee at the pickleball court ("Born on the court"), 1280×1600 | Hero alt, about, seen-on, lineup placeholder (03, 11, 12) |
 | `film/reel-1.mp4` | Creator reel (@saksham_upadhyay23): Rugby Polo + cream trousers, "hidden gem brand". 478×850, 14s, has IG watermark | Seen on (11) |
+| `models/model-1.jpg` | AI character sheet, model 1 (Rugby Polo + black jogger, front/side/back/close-up), 1672×941. Added by client 2026-12-09 | Reference for the walk-up clip (04, 13) |
+| `walkup/model-1-start.jpg` | AI start frame: model 1 far back in a burgundy studio, top spotlight, reflective floor, 1672×941 | Source frame for `walkup/model-1.mp4` (13) |
+| `walkup/model-1-end.jpg` | AI end frame: model 1 posed close to camera, same studio, 1671×941 | Last frame for `walkup/model-1.mp4` (13) |
 | `logo/dz-logo.png` | DZ mark cropped from the IG avatar (navy disc, white mark). **156px only.** | Compare only. Keep using the `Logo.tsx` SVG |
 
 Logo vs inline SVG: same construction (open-bottom D, Z with a full-width mid bar). The real mark has **thinner strokes** (about 4.5 vs 7 in the 100 viewBox), its letters sit a little larger in the disc, and the white is cool white, not cream. Ask the client for the vector file.
