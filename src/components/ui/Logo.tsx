@@ -1,8 +1,12 @@
-/** The DZ mark paths (D, then Z with its bar). Shared with the preloader thread draw. */
+/**
+ * The DZ mark paths (D, then Z with its bar), traced from the client's mark (public/assets/logo/dz-logo.png).
+ * Square ends, sharp corners, stroke DZ_STROKE. Shared with the preloader thread draw.
+ */
 export const DZ_PATHS = [
-  "M24 28v42M24 28h12a10 10 0 0 1 10 10v22a12 12 0 0 1-12 12",
-  "M56 28h20L58 72h20M57 50h19",
+  "M24 78V24.6H38.4A4.6 4.6 0 0 1 43 29.2V68.2A7.2 7.2 0 0 1 35.8 75.4H32.2",
+  "M54.4 24.6H75.4L57.4 75.4H77.3M55.1 49.2H76.7",
 ];
+export const DZ_STROKE = 4.5;
 
 /**
  * The DZ mark — rounded line D + Z with a bar. Paths are the client's mark; do not redraw.
@@ -25,9 +29,8 @@ export default function Logo({
       <g
         fill="none"
         stroke={badge ? "#fff3d6" : "currentColor"}
-        strokeWidth="7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeWidth={DZ_STROKE}
+        strokeLinejoin="miter"
       >
         {DZ_PATHS.map((d) => (
           <path key={d} d={d} />

@@ -4,7 +4,7 @@
 - [x] 00 — Setup
 - [x] 01 — Design system + components
 - [x] 02 — Preloader, cursor, transitions, sound
-- [ ] 03 — Hero + manifesto
+- [x] 03 — Hero + manifesto
 - [ ] 04 — Walk-up lineup (desktop)
 - [ ] 05 — Lineup hover + mobile walk-up
 - [ ] 06 — Cotton scenes + Why DZ
@@ -44,6 +44,17 @@
 - `src/lib/sound.ts`: Zustand `useSound` (off by default, saved in localStorage) + `play("swoosh"|"tick"|"bag")`. Howler loads lazily on first play; if `/assets/sfx/<name>.mp3` is missing it plays a generated WAV tone. Swoosh on route change, tick on nav hover + toggle on, bag when the bag count goes up.
 - Header: sound toggle (animated bars + On/Off). **Light variant**: any section with `data-theme="light"` under the header switches it to wine text, navy DZ mark, cream glass pill, burgundy bag badge (rAF-throttled scroll check). Mobile menu always uses the dark variant. `/lab` cream section uses it.
 
+## 03 — Hero + manifesto (done)
+- **Hero** (`src/components/home/Hero.tsx`): burgundy stage + one warm spotlight, giant Anton DUGAZI behind, real model (`film/hero.jpg`) cut out in front, KENLESS-style. Cutout = `public/assets/film/hero-cutout.webp` (rembg isnet-general-use, edge colours decontaminated so no wall fringe in the curls; bottom fades into the floor via CSS mask). Mobile: smaller model, word sits higher so only the hair overlaps the letters.
+- Intro starts from `onIntroDone()`: letters rise, model rises + settles, spotlight fades up, corner info staggers in, then the lens opens. Arriving by page transition adds a 0.45s delay for the curtain. Elements are `visibility:hidden` (CSS, `[data-hero-in]`) until GSAP reveals them, so no flash on repeat visits; reduced motion shows everything at once.
+- Scroll: scrubbed push-in (model scales 1→1.16, word drifts down slower, corners fade, wine dim).
+- **Cotton lens** (`HeroLens.tsx`): raw WebGL on a ~240px canvas that follows the mouse (lerped). It samples the hero media under it (×2 magnified, slight barrel) and renders it as a lit jersey-knit weave that rides on the shirt + rim light + "Combed cotton ×2" tag. Touch: floats slowly over the chest. Off for reduced motion, low-end (`lowEnd()` in `motion.ts`: <4 cores or ≤2 GB) and without WebGL. Paused when the hero is off screen.
+- Corner info: `RECORD 03 / SS '26`, "Only cotton allowed.", Heritage Rugby Polo · ₹1,395 (from products.ts), `100% COTTON / MADE IN INDIA`, "Shop the drop" → `/drop`, scroll cue.
+- **Auto asset swap** (`src/lib/assets.ts` → `asset(path)` checks /public at build/render): `film/hero.webm` (alpha video) is used as the cut-out film if present; else `film/hero.mp4` replaces the still with a feathered oval mask (opaque video can't sit in front of the word); `film/cotton-macro.jpg` replaces the procedural weave inside the lens. Rebuild after adding them.
+- **Manifesto** (`Manifesto.tsx`, `data-theme="light"` cream block → light header + burgundy cursor): eyebrow rule, "INDIA'S ANSWER / *to* POLYESTER / WORLD." masked line-by-line reveal (staggered layout on desktop), a burgundy thread strikes through "polyester" as you scroll (scrubbed), serif "Honestly made things are worth owning." + body copy. Then two crossing velocity marquees (burgundy Anton band: 100% combed cotton · preshrunk · made in India · gets softer every wash; thin tan mono band) over the cream → wine seam.
+- **Logo fix**: `DZ_PATHS` re-traced from `logo/dz-logo.png` (taller letters, square ends, sharp corners, open D bottom), `DZ_STROKE = 4.5`. Preloader thread uses the same paths/stroke.
+- Checked at 1440×900 and 390×844 (headless Chrome): no console errors. Screenshots in `_refs/screens/prompt-03-hero-*.png` (git-ignored).
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -52,15 +63,17 @@
 - Full map + refs per prompt + missing list: `docs/ASSETS.md`.
 
 ## Known issues / notes
-- Logo: real mark has thinner strokes than `Logo.tsx` (≈4.5 vs 7). Same shape. Need the vector file before changing it.
+- Logo: `Logo.tsx` is traced from a 156px avatar crop. Close, but swap in the official vector (SVG/AI) when the client sends it.
 - No founder photo found. Keep the silhouette placeholder.
 - Cream sections must carry `data-theme="light"` so the header + cursor flip.
 - Search icon is a placeholder (no search yet). Bag icon has no drawer yet (prompt 10).
 - `cacheComponents` is on: route segment configs like `dynamicParams` are not allowed; use `generateStaticParams` + Suspense instead.
 - `drop` values in products.ts (approved): walk-up pieces = `RECORD 03`, the rest = `SS '26`. Change if the client says otherwise.
 - Walk-up looks (approved): 1 Rugby Polo + Authentic Jogger · 2 Robotic Angel + Revolutionary Jogger (Sand Beige) · 3 Osseous + Heavy Jogger · 4 Linen Club Polo (Fawn) + DZ Leisure Pants · 5 Crest Polo (Royal Navy) + Heavy Jogger (Grey Melange).
-- DZ logo: inline SVG in `Logo.tsx` (from blueprint). Drop the official file in `public/assets/logo/` to compare.
 
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.
+- `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
+- `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
+- Hero cutout was made from a 1280×1600 photo; a higher-res original (2500px+) would look sharper on 4K screens.

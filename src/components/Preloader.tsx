@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import Grain from "@/components/Grain";
 import { lenis } from "@/components/SmoothScroll";
-import { DZ_PATHS } from "@/components/ui/Logo";
+import { DZ_PATHS, DZ_STROKE } from "@/components/ui/Logo";
 import { finishIntro } from "@/lib/intro";
 
 const SEEN = "dz-intro";
@@ -121,12 +121,12 @@ export default function Preloader() {
                 <path key={d} d={d} />
               ))}
             </g>
-            <g fill="none" stroke="var(--color-cream)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
+            <g fill="none" stroke="var(--color-cream)" strokeWidth={DZ_STROKE}>
               {DZ_PATHS.map((d) => (
                 <path key={d} d={d} data-thread />
               ))}
             </g>
-            <circle data-needle r="2.6" cx="24" cy="70" fill="var(--color-cream)" className="drop-shadow-[0_0_6px_rgb(255_243_214/0.9)]" />
+            <circle data-needle r="2.6" cx="24" cy="78" fill="var(--color-cream)" className="drop-shadow-[0_0_6px_rgb(255_243_214/0.9)]" />
           </svg>
           <p className="mt-8 overflow-hidden font-serif text-xl italic text-cream-2 md:text-2xl">
             <span data-rise className="block">Only cotton allowed.</span>

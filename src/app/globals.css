@@ -102,6 +102,35 @@ html:not(.intro-seen) { overflow: hidden; }
 .has-cursor, .has-cursor * { cursor: none !important; }
 .has-cursor :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable]) { cursor: text !important; }
 
+/* Hero: cut-out fades into the floor; an opaque film feathers into the stage */
+.hero-fade {
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 97%);
+}
+.hero-feather {
+  mask-image: radial-gradient(48% 62% at 50% 42%, #000 55%, transparent 100%);
+}
+.scroll-cue {
+  animation: scroll-cue 2.4s cubic-bezier(0.7, 0, 0.2, 1) infinite;
+}
+@keyframes scroll-cue {
+  0% { scale: 1 0; transform-origin: top; }
+  45% { scale: 1 1; transform-origin: top; }
+  55% { scale: 1 1; transform-origin: bottom; }
+  100% { scale: 1 0; transform-origin: bottom; }
+}
+
+/* Hidden until the intro timeline reveals them (GSAP sets visibility) */
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero-in] { visibility: hidden; }
+}
+
+/* Manifesto: thread strike over "polyester" */
+.strike-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tag-sway, .hotspot-pulse, .bag-pop, .sound-bar { animation: none; }
+  .tag-sway, .hotspot-pulse, .bag-pop, .sound-bar, .scroll-cue { animation: none; }
+  .strike-path { stroke-dashoffset: 0; }
 }
