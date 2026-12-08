@@ -1,0 +1,45 @@
+export type Category = "tee" | "polo" | "jogger" | "pants";
+export type Fit = "regular" | "boxy" | "oversized" | "relaxed";
+
+export type Product = {
+  name: string;
+  slug: string;
+  price: number; // ₹
+  gsm: number;
+  colours: string[];
+  category: Category;
+  fit: Fit;
+  drop: string;
+};
+
+export const products: Product[] = [
+  { name: "Chest Stamp Tee", slug: "chest-stamp-tee", price: 795, gsm: 180, colours: ["Cinnamon", "Grey Melange"], category: "tee", fit: "regular", drop: "SS '26" },
+  { name: "Side Note Tee", slug: "side-note-tee", price: 795, gsm: 180, colours: ["Moon White"], category: "tee", fit: "regular", drop: "SS '26" },
+  { name: "Gravitational Tee", slug: "gravitational-tee", price: 895, gsm: 180, colours: ["Off White"], category: "tee", fit: "regular", drop: "SS '26" },
+  { name: "Loud Front Tee", slug: "loud-front-tee", price: 955, gsm: 220, colours: ["Off White"], category: "tee", fit: "boxy", drop: "SS '26" },
+  { name: "Osseous Tee", slug: "osseous-tee", price: 1095, gsm: 240, colours: ["Beige"], category: "tee", fit: "oversized", drop: "RECORD 03" },
+  { name: "Robotic Angel Tee", slug: "robotic-angel-tee", price: 1195, gsm: 240, colours: ["Black"], category: "tee", fit: "oversized", drop: "RECORD 03" },
+  { name: "Crest Polo", slug: "crest-polo", price: 955, gsm: 230, colours: ["Black", "Royal Navy"], category: "polo", fit: "regular", drop: "RECORD 03" },
+  { name: "Linen Club Polo", slug: "linen-club-polo", price: 1085, gsm: 180, colours: ["Fawn", "Sea Green"], category: "polo", fit: "regular", drop: "RECORD 03" },
+  { name: "Heritage Rugby Polo", slug: "heritage-rugby-polo", price: 1395, gsm: 240, colours: ["Green-Blue stripe"], category: "polo", fit: "regular", drop: "RECORD 03" },
+  { name: "Authentic Jogger", slug: "authentic-jogger", price: 1195, gsm: 280, colours: ["Black"], category: "jogger", fit: "relaxed", drop: "RECORD 03" },
+  { name: "Revolutionary Jogger", slug: "revolutionary-jogger", price: 1195, gsm: 280, colours: ["Sand Beige"], category: "jogger", fit: "relaxed", drop: "RECORD 03" },
+  { name: "Heavy Jogger", slug: "heavy-jogger", price: 1195, gsm: 270, colours: ["Grey Melange"], category: "jogger", fit: "relaxed", drop: "RECORD 03" },
+  { name: "DZ Leisure Pants", slug: "dz-leisure-pants", price: 1195, gsm: 240, colours: ["Navy"], category: "pants", fit: "relaxed", drop: "RECORD 03" },
+];
+
+export const getProduct = (slug: string) => products.find((p) => p.slug === slug);
+
+export type LookItem = { slug: string; colour: string };
+export type Look = { model: number; top: LookItem; bottom: LookItem };
+
+// Walk-up lineup: model N wears these (asset: public/assets/walkup/model-N.mp4)
+export const looks: Look[] = [
+  { model: 1, top: { slug: "heritage-rugby-polo", colour: "Green-Blue stripe" }, bottom: { slug: "authentic-jogger", colour: "Black" } },
+  { model: 2, top: { slug: "robotic-angel-tee", colour: "Black" }, bottom: { slug: "revolutionary-jogger", colour: "Sand Beige" } },
+  { model: 3, top: { slug: "osseous-tee", colour: "Beige" }, bottom: { slug: "heavy-jogger", colour: "Grey Melange" } },
+  { model: 4, top: { slug: "linen-club-polo", colour: "Fawn" }, bottom: { slug: "dz-leisure-pants", colour: "Navy" } },
+  { model: 5, top: { slug: "crest-polo", colour: "Royal Navy" }, bottom: { slug: "revolutionary-jogger", colour: "Sand Beige" } },
+];
+
+export const formatPrice = (n: number) => `₹${n.toLocaleString("en-IN")}`;
