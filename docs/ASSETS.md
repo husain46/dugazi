@@ -114,6 +114,7 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 | `turntable/turn-osseous.jpg` + `-back.jpg` | Osseous front + back → `turntable/osseous-tee/front|back.webp` cut-outs, registered + colour-matched | Product page turn in WebGL (09) |
 | `turntable/turn-rugby.jpg` | Front still of the rugby turn | Poster candidate (09) |
 | `models/model-1..5.jpg` | AI character sheets. **Reference only, not shown** | — |
+| `cotton/model.webp` | Full-body cut-out of model 1 (Rugby Polo + Authentic Jogger) from `walkup/model-1-end.jpg`, shoes kept, reflection + studio gaps removed (`prep.py cotton`). 314×885 | "Only cotton allowed" particles (06) |
 
 ## 3. Still missing
 - **Founder photo** `about/umang.jpg`: no photo is clearly Umang. Use the silhouette placeholder.

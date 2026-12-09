@@ -9,7 +9,9 @@
 3. turntable/turn-osseous(-back).jpg → turntable/osseous-tee/front.webp + back.webp: cut out, registered (same height,
                                     feet, centre), the back colour-matched to the front (it is warmer/redder). The print is
                                     only resampled + colour-corrected, never redrawn. Turntable.tsx turns them in 3D.
-Writes turntable/turntable.json.
+4. walkup/model-1-end.jpg      → cotton/model.webp: full-body cut-out of the Rugby Polo model (the hero cut-out is waist-up),
+                                    floor reflection cut, cropped to the person. Sampled into particles by the cotton scene.
+Writes turntable/turntable.json.   Run one step only: python scripts/prep.py cotton
 """
 import json
 import os
@@ -177,7 +179,39 @@ def osseous():
     return {"type": "sides", "front": "/assets/turntable/osseous-tee/front.webp", "back": "/assets/turntable/osseous-tee/back.webp"}
 
 
+# ---------- 4. cotton scene: full-body cut-out ----------
+def cotton():
+    print("cotton cut-out")
+    img = cutout(p("walkup", "model-1-end.jpg"))
+    a, v = img[..., 3], img[..., :3].max(2)
+    # white shoes, then the dark contact row under the soles: cut there (below it is the floor reflection)
+    ys = np.where(a.max(1) > 128)[0]
+    shoes = False
+    for y in range(int(ys.max() - 0.2 * (ys.max() - ys.min())), ys.max() + 1):
+        m = a[y] > 128
+        mean = v[y][m].mean() if m.any() else 0
+        shoes |= mean > 150
+        if shoes and mean < 80:
+            a[y:] = 0
+            break
+    # studio red showing through gaps (arm/torso, between the legs): strong red, almost no green/blue
+    b, g, r = (img[..., k].astype(int) for k in range(3))
+    a[(r > 60) & (g < 45) & (b < 55) & (r > 2.2 * g)] = 0
+    img[..., 3] = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    x0, y0, x1, y1 = bbox(img[..., 3])
+    pad = 6
+    img = img[max(0, y0 - pad) : y1 + pad, max(0, x0 - pad) : x1 + pad].copy()
+    img[..., :3][img[..., 3] == 0] = 0
+    save_webp(p("cotton", "model.webp"), img, 90)
+
+
 if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:] == ["cotton"]:
+        cotton()
+        sys.exit()
+    cotton()
     lineup()
     manifest = {"heritage-rugby-polo": turntable("heritage-rugby-polo"), "osseous-tee": osseous()}
     with open(p("turntable", "turntable.json"), "w") as f:

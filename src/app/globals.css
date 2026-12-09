@@ -157,3 +157,32 @@ html:not(.intro-seen) { overflow: hidden; }
 
 /* Walk-up look copy: soft dark lift over the real footage */
 .walk-copy { text-shadow: 0 2px 24px rgb(30 3 8 / 0.55); }
+
+/* GSM slider (Why DZ): tan hairline, burgundy fill to the thumb, burgundy knob */
+.gsm-range {
+  appearance: none;
+  height: 28px;
+  background: linear-gradient(#800020, #800020) 0 50% / var(--pct, 0%) 2px no-repeat,
+    linear-gradient(rgb(189 164 119 / 0.7), rgb(189 164 119 / 0.7)) 0 50% / 100% 1px no-repeat;
+  cursor: grab;
+}
+.gsm-range:active { cursor: grabbing; }
+.gsm-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #800020;
+  box-shadow: 0 0 0 5px rgb(255 243 214 / 0.95), 0 6px 18px rgb(75 10 20 / 0.35);
+  transition: scale 0.2s;
+}
+.gsm-range:active::-webkit-slider-thumb { scale: 1.12; }
+.gsm-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: #800020;
+  box-shadow: 0 0 0 5px rgb(255 243 214 / 0.95), 0 6px 18px rgb(75 10 20 / 0.35);
+}
+.gsm-range:focus-visible { outline: 2px solid #800020; outline-offset: 6px; border-radius: 4px; }

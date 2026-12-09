@@ -1,6 +1,9 @@
 import Hero from "@/components/home/Hero";
 import Manifesto from "@/components/home/Manifesto";
+import OnlyCotton from "@/components/home/cotton/OnlyCotton";
+import PolyesterMelt from "@/components/home/melt/PolyesterMelt";
 import Walkup, { type WalkupMedia } from "@/components/home/walkup/Walkup";
+import WhyDugazi from "@/components/home/why/WhyDugazi";
 import { looks, photoPath } from "@/data/products";
 import { asset, publicJson } from "@/lib/assets";
 
@@ -19,6 +22,9 @@ export default function Home() {
         media={publicJson<WalkupMedia>("/assets/walkup/frames.json", { clips: {}, lineup: null })}
         photos={looks.map((l) => ({ top: asset(photoPath(l.top)), bottom: asset(photoPath(l.bottom)) }))}
       />
+      <OnlyCotton model={asset("/assets/cotton/model.webp") ?? "/assets/walkup/model-1-end.jpg"} />
+      <PolyesterMelt />
+      <WhyDugazi />
     </main>
   );
 }

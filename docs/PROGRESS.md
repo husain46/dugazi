@@ -7,7 +7,7 @@
 - [x] 03 — Hero + manifesto
 - [x] 04 — Walk-up lineup (desktop) (+ hero fixes)
 - [x] 05 — Lineup hover + mobile walk-up (+ real AI assets wired in)
-- [ ] 06 — Cotton scenes + Why DZ
+- [x] 06 — Cotton scenes + Why DZ
 - [ ] 07 — Make your outfit
 - [ ] 08 — Hanger rail + shop page
 - [ ] 09 — Product page
@@ -102,6 +102,24 @@ Measured in headless Chrome (Intel HD 620, 4 threads) at 1440, 1920 and 390. Scr
 | First view (1440) | 2.5 MB, 149 frames | 0.45 MB, 0 frames |
 | Full scroll, desktop / mobile | 4.9 MB / 2.2 MB | 11.7 MB / 4.1 MB (q90 frames) |
 
+## 06 — Cotton scenes + Why DZ (done, 2026-12-09)
+Order on `/`: walk-up → **Only cotton allowed** → **Polyester melt** → **Why DZ**. Three.js is lazy-loaded (dynamic import) per scene; nothing WebGL loads before the walk-up ends.
+- **One WebGL context at a time** (`src/lib/gl.ts` → `mountGL`): each scene prefetches its modules + data 1.5 screens ahead (no GL), builds its context within 20% of the screen, compiles shaders with `compileAsync` before the first draw, ticks only while on screen, and is destroyed when far. A newcomer takes the slot; the old scene freezes its last frame into a 1× 2D still first (`onFreeze` jumps a lagging touch scrub to the scroll position, so the still is the right frame). Crossing the screen centre takes the slot back. The hero lens uses the same slot (`claimGL`) and now only has a context while the hero is near. Measured: max live contexts = 1 at all widths. Renderer failure → `onFail` → the scene's still/CSS fallback.
+- **Only cotton allowed** (`home/cotton/`): nero, sticky (420svh desktop / 330svh phone). `public/assets/cotton/model.webp` = full-body Rugby Polo cut-out (new `prep.py` step 4, from `walkup/model-1-end.jpg`; the hero cut-out is waist-up, so it couldn't be "full body"). He stands crisp (textured plane), then breaks into particles sampled from his pixels (his own colours, head first), which turn cream in a warm top light and spin into a slow helical spindle of cotton threads (depth of field: out-of-focus fibres are bigger and fainter, soft gaussian points, no additive sparkle). They then settle left→right into ONLY COTTON ALLOWED (Anton, 1 line on wide screens, 3 lines on tall ones; a crisp word fill fades in under them). Counters: 100% (count) · 0% (odometer rolls 9→0) · 280 (count), Anton numbers + mono labels, placed under the words in JS. Fully scrubbed, so scrolling up reverses it. Desktop: fibres near the cursor push away (lerped). Particles 25k desktop / 8k phone / 4k lite; very weak devices (no WebGL, or lite + ≤2 GB/≤2 cores) and reduced motion get the still words (`words.ts` draws the same layout in 2D) + final counters, no pin. Particle data + layout are computed once in the prefetch (typed-array sorts, idle-yielded) and cached across activations.
+- **Polyester melt** (`home/melt/`): sticky (260svh / 220svh), `data-theme="light"`. Procedural only. Polyester = glossy warped folds, oily thin-film iridescence, hard speculars, POLYESTER printed in black plastic. Scroll burns a noise hole outward from the centre: the plastic sags and scorches at the edge, an orange burning rim, a warm afterglow on the cotton. Under it: matte ecru jersey (no specular) with COTTON printed in burgundy that soaks into the knit. Line: *"India's answer to a polyester world."* (Instrument Serif italic). Knit + noise come from CPU-built tileable textures (`home/textures.ts`, built in idle slices), so the shader is small (fast compile on ANGLE, cheap at full screen on phones). DPR 1.5 desktop / 1 phone / 0.75 lite. Reduced motion: the final cotton frame, no pin.
+- **Why DZ** (`home/why/`): cream, light header. "Why DUGAZI" SplitText heading + one line. 4 glass cards (design-system glass) on a burgundy fluid panel (so the glass has something to blur), SVG line icons (cotton boll, preshrunk tee, ink drop, needle + thread), Anton title + serif line. Desktop: tilt to the cursor (max 8°), lift, a light sweep on enter + a glare that follows the cursor (transform/opacity only). Touch: lift on tap. 2×2 on phones.
+- **GSM slider**: native range (styled), snaps to 180 / 220 / 240 / 280 on release, arrow keys step between them, tick buttons. Big Anton number + label (Light · summer tees / Mid · everyday / Heavy · oversized / Heavyweight · joggers) + "At this weight" product chips from `products.ts` (links to the product pages). 3D swatch (`swatch.ts`): a burgundy jersey slab (shared knit normal map, mipmapped) with a waving surface; heavier = thicker slab (visible cut edge), smaller/slower/broader waves, deeper knit, more drape, darker floor shadow. Matte: wrapped diffuse + soft fibre fuzz at grazing angles, no specular. Phone order: number → swatch → slider. No WebGL: a CSS swatch whose edge thickens with GSM.
+- **Fixes found on the way**: float hashes (sin and sine-free) tore at noise-cell edges on ANGLE/D3D (the compiler fuses the corner maths differently per cell) → the melt now uses texture noise / an integer hash. Derivatives (`dFdx`) are taken outside branches.
+- Screens (git-ignored): `_refs/screens/p06/{1440,1920,390}-a0-model, a1-burst, a2-swirl, a3-words, b0-polyester, b1-half, b2-cotton, c0-cards, c1-gsm180, c2-gsm280.png`, reduced motion `rm-*.png`. Scripts: `_refs/audit-tools/p06.mjs` (screens + context count), `p06-fps.mjs` (scroll FPS per scene).
+
+**FPS** (production build, headless Chrome, Intel HD 620 / 4 threads, wheel scroll through all three scenes, per scene: avg fps · p95 frame):
+| Width | Only cotton | Melt | Why DZ |
+|---|---|---|---|
+| 1440 | 58.4 · 17.2 ms | 59.5 · 16.9 ms | 57.4 · 17.7 ms |
+| 1920 | 59.0 · 17.2 ms | 60 · 16.9 ms | 59.2 · 17.3 ms |
+| 390 (DPR 2, touch) | 54.9 · 32.6 ms | 60 · 16.9 ms | 59.1 · 16.9 ms |
+Before the fixes, the melt start froze the page for 1.6 s (shader compile) and the scene starts for 0.3–0.55 s. A cold first visit (empty GPU shader cache) still shows 1–2 frames of ~0.6 s when the particle scene first starts; warm runs ~0.1 s. The final runs were capped by machine load (a blank page only reached 40 fps; all scenes sat at that ceiling, 43 fps), so the table is from the clean runs just before.
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -126,6 +144,10 @@ Measured in headless Chrome (Intel HD 620, 4 threads) at 1440, 1920 and 390. Scr
 - Walk-up, warm 1920 test (only the walk-up, frames given 6 s to load): this build is a little behind the old one (~46–58 fps vs ~54–60). The old build decoded all 360 frames up front. This one loads the next look while you scroll, to keep first load and memory low. Tested and ruled out: ImageBitmap vs `<img>`, studio fills, and eviction (budget 400 changed nothing). Revisit in prompt 14 (e.g. start the next look earlier on desktop).
 - Page weight after a full scroll went up (q90 frames for sharpness). First view went down 5×.
 
+- Cotton scene: the first activation on a cold browser can hitch ~0.6 s (ANGLE shader compile + context). Revisit in prompt 14 (e.g. start it a little earlier, or a smaller first frame).
+- Hero lens still uses a `sin()` hash; if seams ever show inside the lens, switch it to the integer hash used in `melt.ts`.
+- `textures.ts` (knit + noise) is the place for any future procedural cloth (prompt 07 melt/gradient, 09 product weave).
+
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.
@@ -133,4 +155,5 @@ See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
 - 360° turn clips (or front + back stills) for the other products for the product page (09).
 - Studio product photos for `robotic-angel-tee`, `heavy-jogger` (temporary crop in place), `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
+- Cotton scene: a higher-res full-body studio photo of the Rugby Polo look would give a sharper start frame (`cotton/model.webp` is 314×885, cut from the AI end frame). Re-run `python scripts/prep.py cotton` after replacing the source.
 - Hero cutout was made from a 1280×1600 photo; a higher-res original (2500px+) would look sharper on 4K screens.

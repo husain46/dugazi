@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { gsap } from "gsap";
+import { claimGL } from "@/lib/gl";
 import { finePointer, lowEnd, reducedMotion } from "@/lib/motion";
 
 const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
@@ -83,14 +84,28 @@ export default function HeroLens({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // the WebGL context only exists while the hero is near (one live context on the page at a time)
+  const [near, setNear] = useState(true);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "50% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [stage]);
 
   useEffect(() => {
     const stageEl = stage.current;
     const wrap = root.current;
     const canvas = canvasRef.current;
-    if (!active || !stageEl || !wrap || !canvas || reducedMotion() || lowEnd()) return;
+    if (!active || !near || !stageEl || !wrap || !canvas || reducedMotion() || lowEnd()) return;
+    // one live context on the page: another scene holding it lets go first; if one takes it, the lens switches off
+    const free = claimGL(() => {
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      setNear(false);
+    });
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: false });
-    if (!gl) return;
+    if (!gl) return free;
 
     const fine = finePointer();
     const R = fine ? 120 : 76;
@@ -110,7 +125,7 @@ export default function HeroLens({
     gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
     gl.bindAttribLocation(prog, 0, "p");
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return () => (gl.getExtension("WEBGL_lose_context")?.loseContext(), free());
     gl.useProgram(prog);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -235,12 +250,13 @@ export default function HeroLens({
       stageEl.removeEventListener("pointermove", onMove);
       stageEl.removeEventListener("pointerleave", onLeave);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
+      free();
     };
-  }, [active, macro, stage, media]);
+  }, [active, near, macro, stage, media]);
 
   return (
     <div ref={root} aria-hidden className="pointer-events-none absolute left-0 top-0 z-[5] opacity-0 will-change-transform">
-      <canvas ref={canvasRef} className="block rounded-full shadow-[0_24px_60px_rgb(20_4_8/0.45)]" />
+      <canvas key={near ? "near" : "far"} ref={canvasRef} className="block rounded-full shadow-[0_24px_60px_rgb(20_4_8/0.45)]" />
       <span className="absolute left-full top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-wine/85 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.24em] text-cream max-md:hidden">
         Combed cotton ×2
       </span>
