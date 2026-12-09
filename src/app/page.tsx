@@ -5,10 +5,26 @@ import PolyesterMelt from "@/components/home/melt/PolyesterMelt";
 import Walkup, { type WalkupMedia } from "@/components/home/walkup/Walkup";
 import WhyDugazi from "@/components/home/why/WhyDugazi";
 import MakeOutfit from "@/components/home/outfit/MakeOutfit";
-import { cutoutPath, lookPieces, looks, photoPath } from "@/data/products";
-import { asset, publicJson } from "@/lib/assets";
+import TheRail from "@/components/home/rail/TheRail";
+import { cutoutPath, lookPieces, looks, photoPath, pieceKey, type Shot } from "@/data/products";
+import { asset, publicDir, publicJson } from "@/lib/assets";
+import { railItems } from "@/lib/rail";
 
-export default function Home() {
+/** Every top + bottom we have on a model: the 5 shot looks + composites in /assets/outfits (m<N>-<bottom>.webp). */
+function outfitShots(): Shot[] {
+  const own = looks
+    .filter((l) => asset(`/assets/outfit/look-${l.model}.webp`))
+    .map((l) => ({ id: `look-${l.model}`, model: l.model, top: pieceKey(l.top), bottom: pieceKey(l.bottom), src: `/assets/outfit/look-${l.model}.webp`, look: true }));
+  const mixed = publicDir("/assets/outfits").flatMap((f) => {
+    const m = f.match(/^m(\d)-([a-z]+)\.webp$/);
+    const l = m && looks.find((x) => x.model === Number(m[1]));
+    const b = m && lookPieces.find((p) => p.kind === "bottom" && p.slug === `${m[2]}-jogger`);
+    return l && b ? [{ id: f.slice(0, -5), model: l.model, top: pieceKey(l.top), bottom: pieceKey(b), src: `/assets/outfits/${f}`, look: false }] : [];
+  });
+  return [...own, ...mixed.filter((s) => !own.some((o) => o.top === s.top && o.bottom === s.bottom))];
+}
+
+export default async function Home() {
   return (
     <main>
       {/* the hero is sticky inside this wrapper; the manifesto slides up over it */}
@@ -28,8 +44,9 @@ export default function Home() {
       <WhyDugazi />
       <MakeOutfit
         pieces={lookPieces.filter((p) => asset(cutoutPath(p)))}
-        models={looks.filter((l) => asset(`/assets/outfit/look-${l.model}.webp`)).map((l) => l.model)}
+        shots={outfitShots()}
       />
+      <TheRail items={await railItems()} />
     </main>
   );
 }

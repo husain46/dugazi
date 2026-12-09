@@ -59,3 +59,8 @@ export const lookPieces: Piece[] = (["top", "bottom"] as const).flatMap((kind) =
     .map((l) => ({ ...l[kind], kind }))
     .filter((p, i, all) => all.findIndex((q) => q.slug === p.slug && q.colour === p.colour) === i),
 );
+
+export const pieceKey = (p: LookItem) => `${p.slug}:${p.colour}`;
+
+/** A top + bottom pairing photographed on a model (one of the 5 looks, or a composite from scripts/outfits.py). */
+export type Shot = { id: string; model: number; top: string; bottom: string; src: string; look: boolean };

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # reference material (not ours to publish)
 /_refs/
+
+# python
+__pycache__/

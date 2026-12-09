@@ -9,7 +9,7 @@
 - [x] 05 — Lineup hover + mobile walk-up (+ real AI assets wired in)
 - [x] 06 — Cotton scenes + Why DZ
 - [x] 07 — Make your outfit
-- [ ] 08 — Hanger rail + shop page
+- [x] 08 — Outfit composites + fixes, hanger rail + shop page
 - [ ] 09 — Product page
 - [ ] 10 — Bag
 - [ ] 11 — Floating tee, drop film, seen on, DZ Circle, footer
@@ -132,6 +132,35 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 - Perf/rules: `next/image` with fixed sizes (lazy), transforms/opacity only, the hotspot pulse pauses off-screen (`.outfit[data-off]`), reduced motion = instant swaps, no ticker, no flight.
 - Checked (prod + dev, headless Chrome) at 1440, 1920, 390, + reduced motion: no console errors, bag goes 0 → 2. Screens: `_refs/screens/p07/` (`a-look1`, `b-flatlay`, `b2-flip-mid`, `c-card`, `d-arrow`, `e-dice`, `f-flying`, `g-added`, mobile `h-rows`, `rm-*`). Script: `_refs/audit-tools/p07.mjs`.
 
+## 08 — Outfit composites + fixes, steel rail, /shop (done, 2026-12-10)
+**0A — composites (all 10 PASS, no AI image generation).** `python scripts/outfits.py` → `public/assets/outfits/m{N}-{bottom}.jpg` (same size as `walkup/model-N-end.jpg`) + `.webp` cut-out (stage). Built: m1-revolutionary, m1-heavy, m2-authentic, m2-heavy, m3-revolutionary, m3-heavy, m4-authentic, m4-heavy, m5-authentic, m5-revolutionary. Reviewed full size + zoomed at the hems, waistband, hands and shoes.
+- Pipeline: SegFormer-B2 clothes ONNX (2 overlapping tiles + a whole-body pass, averaged; labels top 4 / pants 6 / shoes 9-10 / arms 14-15) + rembg isnet person matte, cached in `D:/dz-tmp/outfits` (`DZ_CACHE`); the model downloads on first run. The old trousers are removed with a multi-frame clean plate (low-frequency colour match). Hand holes are filled from a per-row hull. The donor trousers are remap-warped (hip→feet, per-foot shift, hem curve→hem curve, sole→sole; `SOLE` rows per model). Then a contact + hem shadow, and the target's own top, hands and shoes go back on top.
+- The lookup is built at build time: `page.tsx` reads `public/assets/outfits/` (`m(\d)-([a-z]+).webp`) + the 5 looks. Drop a new composite in and it appears.
+
+**0B — outfit builder fixes.** Tap a selected tile again to deselect it. One piece = centred on its own. None = dashed outfit + "PICK A TOP. PICK A BOTTOM." Add full look is disabled until both are picked. A shot combo says "Shot on model", otherwise "Flat-lay". Arrows cycle the 5 models and keep the bottom when that combo exists. Header/title overlap fixed (`pt-[clamp(88px,8vw,112px)]`). Tile tops are no longer cut by the scroll mask (padding + 12px fade). Mobile: the total bar clears the rail's rounded overlap (`pb-11`).
+
+**A — The rail (home, after Make your outfit).** `home/rail/TheRail.tsx` + shared `rail/Piece.tsx`, `Steel.tsx`, `sway.ts`, `useRail.ts`; data `lib/rail.ts` (`railItems()` = the look pieces with cut-outs, tops/bottoms alternating).
+- Concrete wall (`rail/concrete.jpg` from `scripts/concrete.py`, seamless, 8 KB) + grain + floor. Steel wire + spot can, a warm cone and a floor pool per piece. Stainless hook hangers in SVG (banded gradient, specular line, dark under-edge): shirt hanger for tops, clip hanger for bottoms.
+- Rest: out-of-sync CSS sway (per-piece duration/phase from the id). Hover: glint sweeps the hook, spring swing (damped pendulum played as Web Animations keyframes, continuous when re-kicked), cream tag on a string (name, ₹, GSM · cotton) swings the other way, others dim to 40%, cloth ripple (10 strips of one image, CSS transform wave). Click → `/product/[slug]`.
+- Desktop: drag with momentum, rubber-band edges, "Drag" cursor, trackpad sideways scroll, progress bar; pieces swing against a throw. Mobile: native swipe with snap; first tap shows the tag, second opens the product.
+- "THE RAIL" (Anton) + "Every piece, 100% cotton." (Instrument Serif italic) + VIEW ALL → /shop.
+
+**B — /shop.** `shop/Shop.tsx`, data `shopItems()` (one per product in products.ts, first colour with a cut-out; no photo = "Coming to the rail" glass card with logo, name, ₹, GSM).
+- Hero: giant SHOP, "RECORD 03 · SS '26", product count. One sticky glass bar: All / Tees / Oversized / Polos / Joggers / Shorts / Drop, GSM chips 180/220/240/280 (exact, toggle), sort Featured / low–high / high–low (select on desktop, bottom sheet on phones).
+- Desktop: up to 2 floating steel rail tubes, pieces per rail from the width; filtering animates with GSAP Flip (newcomers fade up), then scrolls the rails back under the bar. Mobile: 2-column hanging cards, horizontal filter row. Empty: "Nothing on this rail yet." + Show all.
+
+**Performance.** Nothing writes styles per frame: the rest sway is a CSS animation, kicks are WAAPI, the ripple is CSS. Found while profiling: an animated element restyles its direct children on every main frame, so the sway, the drag track and each piece have a bare wrapper div (cut style recalc ~4×). New `lib/useLive.ts` marks sections `[data-live]` on screen; looping decoration (rail sway, hero scroll cue, lineup hotspot pulse) pauses off screen. Cut-outs load when the rail is ~1 screen away. Reduced motion: no sway, kicks or ripple; the tag/glint only fade.
+- FPS on the rail (prod, headless Chrome; ×4 = CPU throttled 4×, the "mid-range Android" proxy):
+
+| | idle | hover | drag / swipe |
+|---|---|---|---|
+| 1440 ×1 | 60 | 55 | 60 |
+| 1440 ×4 | 60 | 26 | 41 |
+| 390 ×1 | 60 | — | 60 |
+| 390 ×4 | 60 | — | 60 |
+
+- Checked at 1440, 1920, 390 (+ reduced motion): no console errors. Screens `_refs/screens/p08/` (`c02–c11` = all 10 composites on stage, `o7/o8` deselect, `o9` empty, `o10` mobile bar, `r0` rest, `r1/r2` hover, `r3` dragged, `390-r1-tap`, `s0–s4` shop incl. Polos, 280 GSM, mobile sort sheet). Scripts in `_refs/audit-tools/p08*.mjs`.
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -162,13 +191,18 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 - Look models on the outfit stage are ~880px tall (that's the whole person in the 941px AI still), so a little soft on 2× screens at 1920. Higher-res end stills would fix it.
 - `textures.ts` (knit + noise) is the place for any future procedural cloth (prompt 07 melt/gradient, 09 product weave).
 
+- Rail/shop: desktop hover at 4× CPU is ~26 fps. The limit is page-wide (each cursor move makes a main frame; Layerize/Commit ~3 ms on this long page), not the rail; phones have no cursor and hold 60. Revisit in prompt 14 (fewer layers page-wide, maybe sleep the gsap ticker when idle).
+- Rail + shop cut-outs are **back views** at 533×666 (the studio shots). Front, higher-res shots will look much better hanging.
+- Shop: the **Shorts** filter is always empty (no shorts in products.ts; `extra-cream-shorts.jpg` has no price). 7 products show "Coming to the rail" cards until their photos arrive.
+- Composites are made from 941px-tall AI stills (same softness as the looks). Rerun `python scripts/outfits.py` if the end frames change.
+
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.
 - `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
 - 360° turn clips (or front + back stills) for the other products for the product page (09).
-- Front studio shots of the 8 outfit pieces (the outfit builder shows back views) + a garment-only Osseous shot.
+- Front studio shots of the 8 outfit pieces (also used on the rail + shop hangers) (the outfit builder shows back views) + a garment-only Osseous shot.
 - Studio product photos for `robotic-angel-tee`, `heavy-jogger` (temporary crop in place), `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
 - Cotton scene: a higher-res full-body studio photo of the Rugby Polo look would give a sharper start frame (`cotton/model.webp` is 314×885, cut from the AI end frame). Re-run `python scripts/prep.py cotton` after replacing the source.
 - Hero cutout was made from a 1280×1600 photo; a higher-res original (2500px+) would look sharper on 4K screens.

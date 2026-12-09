@@ -12,6 +12,7 @@ import type { FigureLook } from "./figure";
 import { createFrameStore, loadPic, type Pic } from "./frames";
 import Lineup, { Thumb, type Piece } from "./Lineup";
 import { createRenderer, EXIT, LINEUP, LINEUP_AT, lookAt, SEG, TOTAL, type Layout, type Rect, type Settle } from "./scene";
+import { useLive } from "@/lib/useLive";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -47,6 +48,7 @@ const cancelIdle = (id: number) => (idle() ? cancelIdleCallback(id) : clearTimeo
 export default function Walkup({ media, photos }: { media: WalkupMedia; photos: { top: string | null; bottom: string | null }[] }) {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  useLive(root, "0px");
   const canvas = useRef<HTMLCanvasElement>(null);
   const focusRef = useRef<(i: number) => void>(() => {});
   const [lr, setLr] = useState<{ rect: Rect; touch: boolean } | null>(null);

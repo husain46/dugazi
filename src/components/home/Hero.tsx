@@ -9,6 +9,7 @@ import SlashLabel from "@/components/ui/SlashLabel";
 import { formatPrice, getProduct } from "@/data/products";
 import { introDone, onIntroDone } from "@/lib/intro";
 import { reducedMotion } from "@/lib/motion";
+import { useLive } from "@/lib/useLive";
 import HeroLens from "./HeroLens";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -24,6 +25,7 @@ const polo = getProduct("heritage-rugby-polo")!;
 export default function Hero({ film, macro }: { film: { webm: string | null; mp4: string | null }; macro: string | null }) {
   const root = useRef<HTMLElement>(null);
   const media = useRef<HTMLImageElement | HTMLVideoElement | null>(null);
+  useLive(root, "0px");
   const [lensOn, setLensOn] = useState(false);
   const hasVideo = !!(film.webm || film.mp4);
 

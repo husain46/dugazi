@@ -7,7 +7,7 @@ import { Flip } from "gsap/Flip";
 import Grain from "@/components/Grain";
 import LineCard from "@/components/ui/LineCard";
 import Logo from "@/components/ui/Logo";
-import { cutoutPath, formatPrice, getProduct, looks, type Piece } from "@/data/products";
+import { cutoutPath, formatPrice, getProduct, looks, pieceKey as keyOf, type Piece, type Shot } from "@/data/products";
 import { flyToBag } from "@/lib/flyToBag";
 import { reducedMotion } from "@/lib/motion";
 import { useBag } from "@/store/bag";
@@ -15,7 +15,6 @@ import Dice from "./Dice";
 
 gsap.registerPlugin(Flip);
 
-const keyOf = (p: { slug: string; colour: string }) => `${p.slug}:${p.colour}`;
 const productOf = (p: Piece) => getProduct(p.slug)!;
 type Cat = "all" | "top" | "bottom";
 const CATS: { id: Cat; label: string }[] = [
@@ -24,63 +23,70 @@ const CATS: { id: Cat; label: string }[] = [
   { id: "bottom", label: "Bottoms" },
 ];
 
+type Mode = "model" | "flat" | "empty";
+
 /**
- * Make your outfit (Puma-style): pick a top + bottom. If the pair is one of the 5 shot looks, the real model stands
- * on the stage; any other pair is shown honestly as a flat-lay of the two product cut-outs. Never a fake person.
- * `pieces` = look pieces with a cut-out; `models` = looks whose model cut-out exists (outfit/look-N.webp).
+ * Make your outfit (Puma-style): pick a top + bottom (tap again to take it off). If the pair was shot on a model (the
+ * 5 looks + composites from scripts/outfits.py, see `shots`), that model stands on the stage; any other pair, or a
+ * single piece, is shown honestly as a flat-lay of the product cut-outs. Nothing picked → an empty stage.
  */
-export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models: number[] }) {
+export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: Shot[] }) {
   const tops = pieces.filter((p) => p.kind === "top");
   const bottoms = pieces.filter((p) => p.kind === "bottom");
-  const shot = looks.filter((l) => models.includes(l.model));
+  const models = [...new Set(shots.map((s) => s.model))].sort((a, b) => a - b);
+  const first = shots.find((s) => s.look) ?? shots[0];
 
-  const [top, setTop] = useState(keyOf(shot[0]?.top ?? tops[0]));
-  const [bottom, setBottom] = useState(keyOf(shot[0]?.bottom ?? bottoms[0]));
+  const [top, setTop] = useState<string | null>(first?.top ?? (tops[0] ? keyOf(tops[0]) : null));
+  const [bottom, setBottom] = useState<string | null>(first?.bottom ?? (bottoms[0] ? keyOf(bottoms[0]) : null));
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<Cat>("all");
   const [added, setAdded] = useState(0);
   const [narrow, setNarrow] = useState(false);
+  const [warm, setWarm] = useState(false); // mount every shot once the section is near (they're ~30 KB each)
 
-  const look = shot.find((l) => keyOf(l.top) === top && keyOf(l.bottom) === bottom);
-  const model = look?.model ?? 0;
-  const topPiece = tops.find((p) => keyOf(p) === top)!;
-  const bottomPiece = bottoms.find((p) => keyOf(p) === bottom)!;
-  const total = productOf(topPiece).price + productOf(bottomPiece).price;
+  const shot = top && bottom ? shots.find((s) => s.top === top && s.bottom === bottom) : undefined;
+  const shotId = shot?.id ?? "";
+  const mode: Mode = shot ? "model" : top || bottom ? "flat" : "empty";
+  const topPiece = tops.find((p) => keyOf(p) === top);
+  const bottomPiece = bottoms.find((p) => keyOf(p) === bottom);
+  const total = (topPiece ? productOf(topPiece).price : 0) + (bottomPiece ? productOf(bottomPiece).price : 0);
 
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const flat = useRef<HTMLDivElement>(null);
+  const empty = useRef<HTMLDivElement>(null);
   const totalEl = useRef<HTMLSpanElement>(null);
   const flip = useRef<{ key: string; state: Flip.FlipState } | null>(null);
   const dir = useRef(1);
-  const prev = useRef<{ top: string; bottom: string; model: number } | null>(null);
+  const prev = useRef<{ top: string | null; bottom: string | null; shot: string; mode: Mode } | null>(null);
   const addTimer = useRef(0);
 
   /* ---------- stage transitions (transform/opacity only) ---------- */
   useLayoutEffect(() => {
     const s = stage.current!;
-    const lookEl = (m: number) => s.querySelector<HTMLElement>(`[data-look="${m}"]`);
-    const pieceEl = (k: string) => s.querySelector<HTMLElement>(`[data-piece="${k}"]`);
+    const shotEl = (id: string) => (id ? s.querySelector<HTMLElement>(`[data-shot="${id}"]`) : null);
+    const pieceEl = (k: string | null) => (k ? s.querySelector<HTMLElement>(`[data-piece="${k}"]`) : null);
     const p = prev.current;
-    prev.current = { top, bottom, model };
-    const allLooks = s.querySelectorAll<HTMLElement>("[data-look]");
+    prev.current = { top, bottom, shot: shotId, mode };
+    const allShots = s.querySelectorAll<HTMLElement>("[data-shot]");
     const allPieces = s.querySelectorAll<HTMLElement>("[data-piece]");
     const rest = { x: 0, y: 0, rotation: 0, scale: 1 };
+    const on = <T,>(a: (T | null)[]) => a.filter((x): x is T => !!x);
 
     if (!p || reducedMotion()) {
-      gsap.killTweensOf([...allLooks, ...allPieces, flat.current]);
-      gsap.set(allLooks, { autoAlpha: 0 });
-      if (model) gsap.set(lookEl(model), { autoAlpha: 1, ...rest });
-      gsap.set(flat.current, { autoAlpha: model ? 0 : 1, scale: 1 });
-      gsap.set(allPieces, { autoAlpha: 0 });
-      gsap.set([pieceEl(top), pieceEl(bottom)], { autoAlpha: 1, ...rest });
+      gsap.killTweensOf([...allShots, ...allPieces, flat.current, empty.current]);
+      gsap.set([...allShots, ...allPieces], { autoAlpha: 0 });
+      gsap.set(on([shotEl(shotId)]), { autoAlpha: 1, ...rest });
+      gsap.set(flat.current, { autoAlpha: mode === "flat" ? 1 : 0, scale: 1 });
+      gsap.set(empty.current, { autoAlpha: mode === "empty" ? 1 : 0, y: 0 });
+      gsap.set(on([pieceEl(top), pieceEl(bottom)]), { autoAlpha: 1, ...rest });
       flip.current = null;
       return;
     }
 
     // anything not leaving or arriving is hidden at once (keeps fast clicking clean)
-    const live = new Set([lookEl(p.model), lookEl(model), pieceEl(p.top), pieceEl(top), pieceEl(p.bottom), pieceEl(bottom)]);
-    [...allLooks, ...allPieces].forEach((el) => {
+    const live = new Set(on([shotEl(p.shot), shotEl(shotId), pieceEl(p.top), pieceEl(top), pieceEl(p.bottom), pieceEl(bottom)]));
+    [...allShots, ...allPieces].forEach((el) => {
       if (!live.has(el)) {
         gsap.killTweensOf(el);
         gsap.set(el, { autoAlpha: 0 });
@@ -89,35 +95,39 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
 
     const d = dir.current;
     dir.current = 1;
-    if (p.model !== model) {
-      if (p.model) gsap.to(lookEl(p.model), { autoAlpha: 0, scale: 1.03, x: -d * 36, duration: 0.5, ease: "power2.in", overwrite: true });
-      if (model)
-        gsap.fromTo(
-          lookEl(model),
-          { autoAlpha: 0, scale: 0.95, x: d * 36 },
-          { autoAlpha: 1, ...rest, duration: 0.9, delay: p.model ? 0.22 : 0.12, ease: "expo.out", overwrite: true },
-        );
+    if (p.shot !== shotId) {
+      const was = shotEl(p.shot);
+      const now = shotEl(shotId);
+      if (was) gsap.to(was, { autoAlpha: 0, scale: 1.03, x: -d * 36, duration: 0.5, ease: "power2.in", overwrite: true });
+      if (now)
+        gsap.fromTo(now, { autoAlpha: 0, scale: 0.95, x: d * 36 }, { autoAlpha: 1, ...rest, duration: 0.9, delay: was ? 0.22 : 0.12, ease: "expo.out", overwrite: true });
     }
 
-    const flatWas = !p.model;
-    const flatNow = !model;
+    const flatWas = p.mode === "flat";
+    const flatNow = mode === "flat";
     if (flatWas !== flatNow)
       gsap.to(flat.current, flatNow
         ? { autoAlpha: 1, scale: 1, startAt: { scale: 0.96 }, duration: 0.7, delay: 0.15, ease: "expo.out", overwrite: true }
-        : { autoAlpha: 0, scale: 1.02, duration: 0.4, ease: "power2.in", overwrite: true });
+        : { autoAlpha: 0, scale: 1.02, duration: 0.4, delay: mode === "empty" ? 0.25 : 0, ease: "power2.in", overwrite: true });
+    if ((p.mode === "empty") !== (mode === "empty"))
+      gsap.to(empty.current, mode === "empty"
+        ? { autoAlpha: 1, y: 0, startAt: { y: 14 }, duration: 0.8, delay: 0.35, ease: "expo.out", overwrite: true }
+        : { autoAlpha: 0, y: -10, duration: 0.3, ease: "power2.in", overwrite: true });
 
     const f = flip.current;
     flip.current = null;
     for (const [old, now] of [[p.top, top], [p.bottom, bottom]]) {
       if (old === now) continue;
       const out = pieceEl(old);
-      const into = pieceEl(now)!;
-      if (flatWas && flatNow) {
-        gsap.to(out, { x: -80, rotation: -7, autoAlpha: 0, duration: 0.45, ease: "power2.in", overwrite: true });
-      } else {
-        gsap.killTweensOf(out);
-        gsap.set(out, { autoAlpha: 0 });
+      const into = pieceEl(now);
+      if (out) {
+        if (flatWas) gsap.to(out, { x: now ? -80 : 0, y: now ? 0 : 40, rotation: now ? -7 : 0, autoAlpha: 0, duration: 0.45, ease: "power2.in", overwrite: true });
+        else {
+          gsap.killTweensOf(out);
+          gsap.set(out, { autoAlpha: 0 });
+        }
       }
+      if (!into) continue;
       if (f?.key === now && flatNow) {
         // the picked tile's photo flies onto the stage
         gsap.killTweensOf(into);
@@ -130,7 +140,7 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
         gsap.set(into, { autoAlpha: 1, ...rest });
       }
     }
-  }, [top, bottom, model]);
+  }, [top, bottom, shotId, mode]);
 
   /* ---------- total ticker ---------- */
   const shownTotal = useRef(total);
@@ -151,12 +161,19 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
     const el = root.current!;
     const io = new IntersectionObserver(([e]) => el.toggleAttribute("data-off", !e.isIntersecting), { rootMargin: "100px" });
     io.observe(el);
+    const near = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      setWarm(true);
+      near.disconnect();
+    }, { rootMargin: "600px" });
+    near.observe(el);
     const mq = window.matchMedia("(max-width: 767px)");
     const sync = () => setNarrow(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => {
       io.disconnect();
+      near.disconnect();
       mq.removeEventListener("change", sync);
       clearTimeout(addTimer.current);
     };
@@ -164,11 +181,12 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
 
   const pick = (p: Piece, e?: MouseEvent<HTMLButtonElement>) => {
     const k = keyOf(p);
-    if (k === (p.kind === "top" ? top : bottom)) return;
+    const set = p.kind === "top" ? setTop : setBottom;
+    flip.current = null;
+    if (k === (p.kind === "top" ? top : bottom)) return set(null); // tap again = take it off
     const img = e?.currentTarget.querySelector("img");
-    flip.current = img && !reducedMotion() ? { key: k, state: Flip.getState(img) } : null;
-    if (p.kind === "top") setTop(k);
-    else setBottom(k);
+    if (img && !reducedMotion()) flip.current = { key: k, state: Flip.getState(img) };
+    set(k);
   };
 
   const wear = (t: string, b: string) => {
@@ -177,11 +195,15 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
     setBottom(b);
   };
 
+  // rotate arrows: next model in his own top; keep the chosen bottom when he's been shot in it
+  const current = shot?.model ?? looks.find((l) => keyOf(l.top) === top)?.model ?? 0;
   const step = (d: 1 | -1) => {
-    const i = shot.findIndex((l) => l.model === model);
-    const next = shot[i === -1 ? (d > 0 ? 0 : shot.length - 1) : (i + d + shot.length) % shot.length];
+    const i = models.indexOf(current);
+    const m = models[i === -1 ? (d > 0 ? 0 : models.length - 1) : (i + d + models.length) % models.length];
+    const l = looks.find((x) => x.model === m)!;
+    const t = keyOf(l.top);
     dir.current = d;
-    wear(keyOf(next.top), keyOf(next.bottom));
+    wear(t, bottom && shots.some((s) => s.top === t && s.bottom === bottom) ? bottom : keyOf(l.bottom));
   };
 
   const shuffle = () => {
@@ -195,12 +217,13 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
   };
 
   const addLook = () => {
+    if (!topPiece || !bottomPiece) return;
     const add = useBag.getState().add;
     const s = stage.current!;
-    const fig = s.querySelector<HTMLElement>(`[data-look="${model}"] [data-figure]`);
+    const fig = s.querySelector<HTMLElement>(`[data-shot="${shotId}"] [data-figure]`);
     [topPiece, bottomPiece].forEach((p, i) => {
       let r: DOMRect;
-      if (model && fig) {
+      if (fig) {
         const f = fig.getBoundingClientRect();
         r = new DOMRect(f.left, f.top + f.height * (i ? 0.5 : 0.12), f.width, f.height * 0.38);
       } else r = s.querySelector(`[data-piece="${keyOf(p)}"] img`)!.getBoundingClientRect();
@@ -269,14 +292,17 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
     return <LineCard key={keyOf(p)} x={x} y={y} name={pr.name} price={pr.price} meta={p.colour} side={side} run={narrow ? 12 : 44} />;
   };
 
-  const lookNo = model ? String(model).padStart(2, "0") : null;
+  const no = shot ? String(shot.model).padStart(2, "0") : null;
+  const label = shot ? `${shot.look ? "Look" : "Model"} ${no}` : mode === "flat" ? "Flat-lay" : "Your look";
+  const sub = shot ? "Shot on model." : mode === "flat" ? (top && bottom ? "Your pairing. Not shot yet." : "Add the other half.") : "";
+  const only = mode === "flat" && !(top && bottom); // a single piece on the stage: centre it
 
   return (
     <section
       ref={root}
       id="make-your-outfit"
       aria-labelledby="outfit-title"
-      className="outfit relative z-[1] -mt-8 overflow-x-clip rounded-t-[32px] bg-burgundy pb-0 pt-[clamp(56px,7vw,96px)] text-cream md:pb-28"
+      className="outfit relative z-[1] -mt-8 overflow-x-clip rounded-t-[32px] bg-burgundy pb-11 pt-[clamp(88px,8vw,112px)] text-cream md:pb-28"
     >
       <Grain absolute opacity={0.06} />
       <div className="mx-auto max-w-[1400px] px-4 md:px-10">
@@ -295,7 +321,7 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
           </p>
         </div>
 
-        <div className="mt-8 grid gap-5 md:mt-10 md:h-[clamp(540px,calc(100svh-250px),760px)] md:grid-cols-[minmax(320px,400px)_1fr] lg:gap-8">
+        <div className="mt-8 grid gap-5 md:mt-10 md:h-[clamp(470px,calc(100svh-400px),720px)] md:grid-cols-[minmax(320px,400px)_1fr] lg:gap-8">
           {/* ---------- picker (desktop) ---------- */}
           <div className="glass hidden min-h-0 flex-col p-4 md:flex lg:p-5">
             <div className="flex items-center gap-2">
@@ -331,7 +357,7 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
               ))}
               <span className="ml-auto self-center font-mono text-[10px] uppercase tracking-[0.18em] text-cream/45">{listed.length} pieces</span>
             </div>
-            <div data-lenis-prevent className="outfit-scroll -mr-2 mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2">
+            <div data-lenis-prevent className="outfit-scroll -mr-2 mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2">
               {listed.length ? (
                 <div className="grid grid-cols-2 gap-x-3 gap-y-5 pb-2">{listed.map((p) => tile(p, "grid"))}</div>
               ) : (
@@ -353,45 +379,61 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
               <div className="absolute inset-x-0 bottom-0 h-[24%] bg-gradient-to-b from-transparent to-wine/70" />
               <div className="absolute bottom-[4%] left-1/2 h-[16%] w-[70%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(255_200_160/0.22),transparent)]" />
               <div className="absolute inset-0 shadow-[inset_0_0_140px_40px_rgb(40_0_10/0.55)]" />
-              <p
-                key={lookNo ?? "mix"}
-                className="outfit-in absolute inset-x-0 top-[6%] text-center font-display text-[clamp(120px,22vw,300px)] leading-none text-cream/[0.05]"
-              >
-                {lookNo ?? "MIX"}
-              </p>
+              {mode !== "empty" && (
+                <p
+                  key={no ?? "mix"}
+                  className="outfit-in absolute inset-x-0 top-[6%] text-center font-display text-[clamp(120px,22vw,300px)] leading-none text-cream/[0.05]"
+                >
+                  {no ?? "MIX"}
+                </p>
+              )}
             </div>
 
-            {/* real looks (shot on a model) */}
-            {shot.map((l) => (
-              <div key={l.model} data-look={l.model} className="invisible absolute inset-0 overflow-hidden rounded-[22px]">
-                <div data-figure className="absolute bottom-[7%] left-1/2 aspect-[300/860] h-[86%] -translate-x-1/2">
-                  <div className="absolute -bottom-[1.2%] left-1/2 h-[3%] w-[90%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(25_0_6/0.75),transparent)]" />
-                  <div className="absolute inset-x-0 top-full h-[26%] overflow-hidden opacity-20 [mask-image:linear-gradient(black,transparent)]">
-                    <Image
-                      src={`/assets/outfit/look-${l.model}.webp`}
-                      alt=""
-                      width={300}
-                      height={860}
-                      sizes="(min-width: 768px) 260px, 180px"
-                      className="absolute inset-x-0 top-0 h-[385%] w-full -scale-y-100 object-contain object-bottom"
-                    />
+            {/* shot on a model: the 5 looks + composites (same scale, contact shadow, floor reflection) */}
+            {shots
+              .filter((s) => warm || s.id === shotId)
+              .map((s) => {
+                const alt = `${getProduct(s.top.split(":")[0])!.name} and ${getProduct(s.bottom.split(":")[0])!.name}, shot on model ${s.model}`;
+                return (
+                  <div key={s.id} data-shot={s.id} className="invisible absolute inset-0 overflow-hidden rounded-[22px]">
+                    <div data-figure className="absolute bottom-[7%] left-1/2 aspect-[300/860] h-[86%] -translate-x-1/2">
+                      <div className="absolute -bottom-[1.2%] left-1/2 h-[3%] w-[90%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(25_0_6/0.75),transparent)]" />
+                      <div className="absolute inset-x-0 top-full h-[26%] overflow-hidden opacity-20 [mask-image:linear-gradient(black,transparent)]">
+                        <Image
+                          src={s.src}
+                          alt=""
+                          width={300}
+                          height={860}
+                          sizes="(min-width: 768px) 260px, 180px"
+                          className="absolute inset-x-0 top-0 h-[385%] w-full -scale-y-100 object-contain object-bottom"
+                        />
+                      </div>
+                      <Image src={s.src} alt={alt} width={300} height={860} sizes="(min-width: 768px) 260px, 180px" className="relative size-full object-contain object-bottom" />
+                    </div>
                   </div>
-                  <Image
-                    src={`/assets/outfit/look-${l.model}.webp`}
-                    alt={`Look ${l.model}: ${getProduct(l.top.slug)!.name} and ${getProduct(l.bottom.slug)!.name}`}
-                    width={300}
-                    height={860}
-                    sizes="(min-width: 768px) 260px, 180px"
-                    className="relative size-full object-contain object-bottom"
-                  />
-                </div>
-              </div>
-            ))}
+                );
+              })}
 
-            {/* flat-lay (pairs we haven't shot): the two product cut-outs, stacked like an outfit */}
+            {/* empty stage */}
+            <div ref={empty} className="invisible absolute inset-0 grid place-items-center px-6 text-center">
+              <div>
+                <svg viewBox="0 0 120 150" aria-hidden className="mx-auto h-[clamp(120px,22vh,190px)] w-auto fill-none stroke-cream/25 stroke-[1.2] [stroke-dasharray:4_5]">
+                  <path d="M42 8c4 7 32 7 36 0l28 12 10 26-17 6v6H21v-6L4 46l10-26Z" />
+                  <path d="M26 74h68l4 70H70l-10-46-10 46H22Z" />
+                </svg>
+                <p className="mt-6 font-display text-[clamp(30px,3.4vw,46px)] uppercase leading-[0.95]">
+                  Pick a top.
+                  <br />
+                  Pick a bottom.
+                </p>
+                <p className="mt-3 font-serif text-[17px] italic text-cream/65">Only cotton allowed.</p>
+              </div>
+            </div>
+
+            {/* flat-lay (pairs we haven't shot, or a single piece): the product cut-outs, stacked like an outfit */}
             <div ref={flat} className="invisible absolute inset-0">
               <div className="absolute bottom-[7%] left-1/2 aspect-[62/100] h-[84%] -translate-x-1/2">
-                <div className="absolute inset-x-0 top-[40%] h-[58%] rotate-[1.5deg]">
+                <div className={`absolute inset-x-0 top-[40%] h-[58%] rotate-[1.5deg] transition-[translate,scale] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] ${only ? "-translate-y-[30%] scale-[1.08]" : ""}`}>
                   {bottoms.map((p) => (
                     <div key={keyOf(p)} data-piece={keyOf(p)} className="invisible absolute inset-0 flex justify-center">
                       <Image
@@ -406,7 +448,7 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
                     </div>
                   ))}
                 </div>
-                <div className="absolute inset-x-0 top-[1%] h-[46%] -rotate-[2.5deg]">
+                <div className={`absolute inset-x-0 top-[1%] h-[46%] -rotate-[2.5deg] transition-[translate,scale] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] ${only ? "translate-y-[42%] scale-[1.22]" : ""}`}>
                   {tops.map((p) => (
                     <div key={keyOf(p)} data-piece={keyOf(p)} className="invisible absolute inset-0 flex justify-center">
                       <Image
@@ -425,38 +467,38 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
             </div>
 
             {/* hotspots + line cards */}
-            {model ? (
-              <div key={`l${model}`} className="pointer-events-none absolute bottom-[7%] left-1/2 aspect-[300/860] h-[86%] -translate-x-1/2 [&_button]:pointer-events-auto">
+            {shot && topPiece && bottomPiece ? (
+              <div key={`l${shotId}`} className="pointer-events-none absolute bottom-[7%] left-1/2 aspect-[300/860] h-[86%] -translate-x-1/2 [&_button]:pointer-events-auto">
                 {card(topPiece, 46, 27, "right")}
                 {card(bottomPiece, 40, 64, "left")}
               </div>
-            ) : (
+            ) : mode === "flat" ? (
               <div key={`f${top}${bottom}`} className="pointer-events-none absolute bottom-[7%] left-1/2 aspect-[62/100] h-[84%] -translate-x-1/2 [&_button]:pointer-events-auto">
-                {card(topPiece, narrow ? 40 : 56, 20, "right")}
-                {card(bottomPiece, 44, 72, "left")}
+                {topPiece && card(topPiece, narrow ? 40 : 56, only ? 44 : 20, "right")}
+                {bottomPiece && card(bottomPiece, 44, only ? 50 : 72, "left")}
               </div>
-            )}
+            ) : null}
 
             {/* corner info */}
             <div className="pointer-events-none absolute left-4 top-4 md:left-6 md:top-5">
-              <p key={lookNo ?? "flat"} className="outfit-in font-mono text-[11px] uppercase tracking-[0.22em]">
-                {lookNo ? `Look ${lookNo}` : "Flat-lay"}
+              <p key={label} className="outfit-in font-mono text-[11px] uppercase tracking-[0.22em]">
+                {label}
               </p>
-              <p className="mt-1 font-serif text-[15px] italic text-cream/70">{lookNo ? "Shot on model." : "Your pairing. Not shot yet."}</p>
+              {sub && <p className="mt-1 font-serif text-[15px] italic text-cream/70">{sub}</p>}
             </div>
             <div className="absolute right-3 top-3 md:hidden">
               <Dice onRoll={shuffle} />
             </div>
 
-            {/* rotate arrows at the feet: cycle the shot looks */}
-            {shot.length > 1 && (
+            {/* rotate arrows at the feet: cycle the models */}
+            {models.length > 1 && (
               <div className="absolute inset-x-0 bottom-[3%] flex justify-between px-3 md:bottom-[4%] md:px-[12%]">
                 {([-1, 1] as const).map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => step(d)}
-                    aria-label={d < 0 ? "Previous look" : "Next look"}
+                    aria-label={d < 0 ? "Previous model" : "Next model"}
                     className="group grid size-12 place-items-center rounded-full text-cream/80 outline-none transition-colors hover:text-cream focus-visible:ring-2 focus-visible:ring-cream/60"
                   >
                     <svg viewBox="0 0 32 32" className={`size-8 fill-none stroke-current stroke-[1.6] transition-transform duration-500 ease-out ${d < 0 ? "-scale-x-100 group-hover:-rotate-12" : "group-hover:rotate-12"}`}>
@@ -509,11 +551,17 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
           <div className="glass flex items-center gap-3 rounded-[20px]! bg-[#2b040b]! p-3 pl-4 md:bg-wine/40! md:gap-6 md:p-4 md:pl-7">
             <dl className="grid min-w-0 flex-1 gap-1 md:flex md:items-center md:gap-6">
               {[topPiece, bottomPiece].map((p, i) => (
-                <div key={p.kind} className="flex min-w-0 items-baseline gap-2 md:block">
+                <div key={i} className="flex min-w-0 items-baseline gap-2 md:block">
                   <dt className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-cream/50 md:block">{i ? "Bottom" : "Top"}</dt>
                   <dd className="flex min-w-0 items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] md:mt-1 md:text-[14px]">
-                    <span className="truncate">{productOf(p).name}</span>
-                    <span className="shrink-0 font-mono text-[11px] font-normal normal-case tracking-normal text-cream/60 md:text-[12px]">{formatPrice(productOf(p).price)}</span>
+                    {p ? (
+                      <>
+                        <span className="truncate">{productOf(p).name}</span>
+                        <span className="shrink-0 font-mono text-[11px] font-normal normal-case tracking-normal text-cream/60 md:text-[12px]">{formatPrice(productOf(p).price)}</span>
+                      </>
+                    ) : (
+                      <span className="truncate font-normal normal-case tracking-normal text-cream/45 italic font-serif text-[14px] md:text-[16px]">Pick a {i ? "bottom" : "top"}</span>
+                    )}
                   </dd>
                 </div>
               ))}
@@ -527,7 +575,9 @@ export default function MakeOutfit({ pieces, models }: { pieces: Piece[]; models
             <button
               type="button"
               onClick={addLook}
-              className="group relative h-12 shrink-0 overflow-hidden rounded-full bg-cream px-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-burgundy outline-none transition-transform active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-burgundy md:h-14 md:px-8 md:text-[13px]"
+              disabled={!topPiece || !bottomPiece}
+              title={!topPiece || !bottomPiece ? "Pick a top and a bottom" : undefined}
+              className="group relative h-12 shrink-0 overflow-hidden rounded-full bg-cream px-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-burgundy outline-none transition-[transform,opacity] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-burgundy disabled:pointer-events-none disabled:opacity-35 md:h-14 md:px-8 md:text-[13px]"
             >
               <span aria-hidden className="absolute inset-0 translate-y-[101%] bg-wine transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover:translate-y-0" />
               <span className="relative transition-colors duration-500 group-hover:text-cream">Add full look</span>

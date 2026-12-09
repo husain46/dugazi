@@ -116,6 +116,8 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 | `models/model-1..5.jpg` | AI character sheets. **Reference only, not shown** | — |
 | `outfit/look-1..5.webp` | Full-body cut-outs of the 5 look models from `walkup/model-N-end.jpg` (`prep.py outfit`) | Make your outfit stage (07) |
 | `outfit/<photo>.webp` | Garment cut-outs of the 8 look pieces from `products/*.jpg`; Osseous tee segmented out of the lifestyle photo (cloth model) | Outfit tiles + flat-lay + fly-to-bag (07) |
+| `outfits/m{N}-{bottom}.jpg` + `.webp` | 10 outfit composites (model N's end frame wearing another look's joggers), made by `scripts/outfits.py` (segmentation + warp, no AI generation). `.webp` = cut-out for the stage | Make your outfit, "Shot on model" (08) |
+| `rail/concrete.jpg` | Seamless dark-wine concrete texture, 512px, made by `scripts/concrete.py` | Rail + shop wall (08) |
 | `cotton/model.webp` | Full-body cut-out of model 1 (Rugby Polo + Authentic Jogger) from `walkup/model-1-end.jpg`, shoes kept, reflection + studio gaps removed (`prep.py cotton`). 314×885 | "Only cotton allowed" particles (06) |
 
 ## 3. Still missing
@@ -126,6 +128,6 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 - **Logo vector** (SVG/AI) — only a 156px avatar crop exists.
 - Turntables for the other products (`turntable/<slug>.mp4`, real 360° clip) or front + back stills like Osseous.
 - Films: `film/hero.mp4`, `film/drop-1..4.mp4`, `film/floating-tee.mp4`, `film/cotton-macro.jpg`.
-- `rail/rail.jpg`, `about/workshop.mp4`, `about/thread.mp4`.
+- `about/workshop.mp4`, `about/thread.mp4`. (`rail/rail.jpg` is no longer needed: the rail is built in code on `rail/concrete.jpg`.)
 - Sound: `sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3`.
 - More creator reels (`film/reel-2..n.mp4`) for "Seen on". Ask the creator before publishing `reel-1`.
