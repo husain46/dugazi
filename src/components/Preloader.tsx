@@ -2,15 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Grain from "@/components/Grain";
 import { lenis } from "@/components/SmoothScroll";
 import { DZ_PATHS, DZ_STROKE } from "@/components/ui/Logo";
-import { finishIntro } from "@/lib/intro";
-
-const SEEN = "dz-intro";
-
-/** Inline <head> script: skip the preloader (via html.intro-seen) on repeat visits and for reduced motion, before first paint. */
-export const preloaderScript = `try{if(sessionStorage.getItem("${SEEN}")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-seen")}catch(e){}`;
+import { finishIntro, SEEN } from "@/lib/intro";
 
 const curtain =
   "bg-[repeating-linear-gradient(90deg,rgb(0_0_0/0)_0px,rgb(0_0_0/0.14)_46px,rgb(255_255_255/0.03)_70px,rgb(0_0_0/0)_92px),radial-gradient(120%_90%_at_50%_30%,#8a1428_0%,var(--color-burgundy)_45%,var(--color-wine)_100%)]";
@@ -81,6 +77,7 @@ export default function Preloader() {
             html.classList.add("intro-seen");
             lenis?.start();
             setGone(true);
+            ScrollTrigger.refresh(); // the scrollbar just came back: page width changed
           },
         })
         .to(needle, { autoAlpha: 0, duration: 0.2 })

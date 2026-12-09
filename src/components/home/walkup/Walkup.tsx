@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Button from "@/components/ui/Button";
-import Grain from "@/components/Grain";
 import SlashLabel from "@/components/ui/SlashLabel";
 import { formatPrice, getProduct, looks } from "@/data/products";
+import { scrub } from "@/components/SmoothScroll";
 import { finePointer, lowEnd, reducedMotion } from "@/lib/motion";
 import type { FigureLook } from "./figure";
+import { createFrameStore, loadPic, type Pic } from "./frames";
 import Lineup, { Thumb, type Piece } from "./Lineup";
 import { createRenderer, EXIT, LINEUP, LINEUP_AT, lookAt, SEG, TOTAL, type Layout, type Rect, type Settle } from "./scene";
 
@@ -31,6 +32,11 @@ const FIGS: FigureLook[] = [
 ];
 const LINES = ["Born on the court.", "Only cotton allowed.", "Gets softer every wash.", "Honestly made.", "Made in India."];
 const pad = (n: number) => String(n).padStart(2, "0");
+/** Scroll per timeline unit, in screen heights. */
+const SCROLL = { desktop: 0.7, mobile: 0.42 };
+const idle = () => typeof requestIdleCallback === "function"; // not in Safari < 18
+const onIdle = (fn: () => void): number => (idle() ? requestIdleCallback(fn, { timeout: 1500 }) : window.setTimeout(fn, 200));
+const cancelIdle = (id: number) => (idle() ? cancelIdleCallback(id) : clearTimeout(id));
 
 /**
  * Scene 4: the walk-up. Pinned; scroll walks each model from the back of the studio to camera, he poses,
@@ -56,49 +62,51 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
 
   useEffect(() => {
     const el = root.current!;
+    const st = stage.current!;
     const cv = canvas.current!;
     const q = gsap.utils.selector(el);
     const still = reducedMotion();
     const mobile = window.innerWidth < 768;
-    const light = lowEnd(); // stills only, no frame sequences
+    const light = lowEnd(); // posters only, no frame sequences
 
-    // ---- media: posters first, then frames (progressive: every 8th frame, then fill in) ----
+    // ---- media: posters first; frames per look near the scroll position, decoded in a window (frames.ts) ----
     const dir = (i: number) => `/assets/walkup/model-${i + 1}${mobile ? "/m" : ""}`;
-    const sets: { imgs: (HTMLImageElement | undefined)[]; n: number; base: string }[] = [0, 1, 2, 3, 4].map((i) => {
+    const counts = [0, 1, 2, 3, 4].map((i) => {
       const c = media.clips[i + 1];
-      const n = c && !light ? (mobile ? c.mobile : c.desktop) : 0;
-      return { imgs: new Array(n), n, base: dir(i) };
+      return c && !light && !still ? (mobile ? c.mobile : c.desktop) : 0;
     });
-    const posters: (HTMLImageElement | undefined)[] = [];
-    const hasClip = (i: number) => sets[i].n > 0 || !!media.clips[i + 1]?.poster;
+    const posters: (Pic | undefined)[] = [];
+    const hasClip = (i: number) => counts[i] > 0 || !!media.clips[i + 1]?.poster;
     let lineupImg: HTMLImageElement | undefined;
     let matteImg: HTMLImageElement | undefined;
-    const src = {
-      looks: FIGS,
-      frame: (look: number, f: number) => {
-        const { imgs, n } = sets[look];
-        const i = Math.round(f * (n - 1));
-        for (let d = 0; d < n; d++) {
-          const img = imgs[i - d] ?? imgs[i + d];
-          if (img) return img;
-        }
-      },
-      poster: (look: number) => posters[look],
-      settle: (look: number) => media.clips[look + 1]?.settle,
-      window: mobile ? (media.mobileWindow ?? 1) : 1,
-      lineup: () => lineupImg,
-      matte: () => matteImg,
-    };
-
-    const r = createRenderer(cv, src);
-    let L: Layout;
+    let visible = false;
     let t = still ? TOTAL : 0;
     let raf = 0;
     const draw = () => {
       raf = 0;
-      r.draw(t, hasClip);
+      if (visible) r.draw(t, hasClip);
     };
     const queue = () => void (raf ||= requestAnimationFrame(draw));
+    const changed = () => {
+      r.invalidate();
+      queue();
+    };
+    // decoded-frame budget: desktop ~320 MB (more than a whole look, so it decodes ahead and evicts only behind),
+    // phones ~58 MB
+    const store = createFrameStore({ base: dir, counts, budget: mobile ? 40 : 96, onChange: changed });
+    const r = createRenderer(cv, {
+      looks: FIGS,
+      begin: store.begin,
+      frame: store.frame,
+      count: (look) => counts[look],
+      poster: (look) => posters[look],
+      settle: (look) => media.clips[look + 1]?.settle,
+      window: mobile ? (media.mobileWindow ?? 1) : 1,
+      lite: light,
+      lineup: () => lineupImg,
+      matte: () => matteImg,
+    });
+    let L: Layout;
 
     // spotlight per lineup model, tweened
     const amt = [0, 0, 0, 0, 0].map(() => ({ v: 0 }));
@@ -114,97 +122,98 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
         }),
       );
 
-    const load = (url: string) => {
+    const loadImg = (url: string) => {
       const img = new window.Image();
       img.src = url;
       return img.decode().then(() => img);
     };
-    const loadSet = async (s: (typeof sets)[number]) => {
-      const order: number[] = [];
-      for (const step of [8, 4, 2, 1]) for (let i = 0; i < s.n; i += step) if (!order.includes(i)) order.push(i);
-      let k = 0;
-      const worker = async () => {
-        while (k < order.length) {
-          const i = order[k++];
-          try {
-            s.imgs[i] = await load(`${s.base}/frame_${String(i + 1).padStart(3, "0")}.webp`);
-            queue();
-          } catch {}
-        }
-      };
-      await Promise.all([worker(), worker(), worker()]);
+    const skip = () => {};
+    // build the lineup plate + poster studio strips while the browser is idle, not on the frame they're first needed
+    let idleId = 0;
+    const prewarm = () => {
+      cancelIdle(idleId);
+      idleId = onIdle(() => r.prewarm());
     };
+    // a screen ahead: posters, the lineup still, and look 1's frames (not on first view)
     let loading = false;
-    const io = new IntersectionObserver(
-      async ([e]) => {
+    const near = new IntersectionObserver(
+      ([e]) => {
         if (!e.isIntersecting || loading) return;
         loading = true;
-        io.disconnect();
-        const ok = (fn: (img: HTMLImageElement) => void) => (img: HTMLImageElement) => (fn(img), queue());
-        const skip = () => {};
-        await Promise.all(
-          [0, 1, 2, 3, 4].map((i) => (media.clips[i + 1]?.poster ? load(`${dir(i)}/poster.webp`).then(ok((img) => (posters[i] = img)), skip) : null)),
-        );
+        near.disconnect();
+        [0, 1, 2, 3, 4].forEach((i) => {
+          if (media.clips[i + 1]?.poster) loadPic(`${dir(i)}/poster.webp`).then((p) => ((posters[i] = p), prewarm(), changed()), skip);
+        });
         if (media.lineup) {
-          load(mobile ? media.lineup.mobile : media.lineup.desktop).then(ok((img) => (lineupImg = img)), skip);
-          if (media.lineup.matte) load(media.lineup.matte).then(ok((img) => (matteImg = img)), skip);
+          loadImg(mobile ? media.lineup.mobile : media.lineup.desktop).then((img) => ((lineupImg = img), prewarm(), changed()), skip);
+          if (media.lineup.matte) loadImg(media.lineup.matte).then((img) => ((matteImg = img), changed()), skip);
         }
-        for (const s of sets) if (s.n) await loadSet(s); // one clip at a time, in walk order
+        if (!still) store.plan(lookAt(t), 0, false);
       },
-      { rootMargin: "250% 0px" },
+      { rootMargin: "100% 0px" },
     );
-    io.observe(el);
+    near.observe(el);
+    // draw only while (nearly) on screen; free decoded frames once it's well past
+    const onScreen = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (visible) changed();
+        else store.release();
+      },
+      { rootMargin: "25% 0px" },
+    );
+    onScreen.observe(st);
 
     // ---- layout ----
     const place = () => {
-      const st = stage.current!;
       L = r.resize(st.clientWidth, st.clientHeight);
       q("[data-slot]").forEach((n, k) => Object.assign(n.style, { left: `${L.slots[k]}px`, top: `${L.lineFeet + (L.mobile ? 14 : 22)}px` }));
       const head = media.lineup ? L.lr.y + LINEUP.head * L.lr.h : L.lineFeet - L.lineH * 1.03;
       q("[data-line-title]")[0].style.bottom = `${L.h - head + (L.mobile ? 18 : 30)}px`;
       setLr({ rect: L.lr, touch: L.mobile || !finePointer() });
+      prewarm();
       queue();
     };
     place();
     const ro = new ResizeObserver(() => {
-      const m = window.innerWidth < 768;
-      if (m !== mobile) return location.reload(); // switch frame sets (rare: rotate / resize across the breakpoint)
+      if (window.innerWidth < 768 !== mobile) return location.reload(); // switch frame sets (rare: rotate / resize across the breakpoint)
       place();
     });
-    ro.observe(stage.current!);
+    ro.observe(st);
+
+    const cleanup = () => {
+      near.disconnect();
+      onScreen.disconnect();
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+      cancelIdle(idleId);
+      store.destroy();
+      amt.forEach((a) => gsap.killTweensOf(a));
+    };
 
     if (still) {
       gsap.set(q("[data-lineup]"), { autoAlpha: 1 });
       gsap.set(q("[data-hint], [data-hud]"), { autoAlpha: 0 });
-      return () => {
-        io.disconnect();
-        ro.disconnect();
-        cancelAnimationFrame(raf);
-      };
+      return cleanup;
     }
 
-    // ---- timeline (units = seconds) ----
+    // ---- timeline (units = seconds), scrubbed across the section while the stage is sticky ----
     const ctx = gsap.context(() => {
       const count = q("[data-count]")[0];
       const bars = q("[data-bar]");
+      let shown = -1;
       const tl = gsap.timeline({
         defaults: { ease: "power3.out" },
         onUpdate() {
           t = tl.time();
           const i = lookAt(t);
-          if (count.textContent !== pad(i + 1)) count.textContent = pad(i + 1);
+          if (i !== shown) count.textContent = pad(i + 1);
+          shown = i;
           bars.forEach((b, k) => gsap.set(b, { scaleX: Math.min(1, Math.max(0, (t - k * SEG) / SEG)) }));
+          store.plan(i, (t - i * SEG) / SEG, t >= LINEUP_AT);
           queue();
         },
-        scrollTrigger: {
-          trigger: el,
-          start: "top top",
-          end: () => `+=${TOTAL * window.innerHeight * (mobile ? 0.42 : 0.7)}`,
-          pin: stage.current,
-          scrub: mobile ? 0.5 : 0.8,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-        },
+        scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: scrub() },
       });
 
       q("[data-look]").forEach((block, i) => {
@@ -224,18 +233,22 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
 
     return () => {
       ctx.revert();
-      io.disconnect();
-      ro.disconnect();
-      cancelAnimationFrame(raf);
-      amt.forEach((a) => gsap.killTweensOf(a));
+      cleanup();
     };
   }, [media]);
 
   return (
-    <section ref={root} id="walkup" aria-label="The walk-up — Record 03 lineup" className="relative bg-nero">
-      <div ref={stage} className="relative h-svh overflow-hidden">
+    // The section is as tall as the scroll it takes; the stage sticks to the screen meanwhile (no JS pin:
+    // no pin-spacer, no width measured under the preloader, no layout shift when it starts/ends).
+    <section
+      ref={root}
+      id="walkup"
+      aria-label="The walk-up — Record 03 lineup"
+      className="relative h-(--walk-m) bg-nero motion-reduce:h-svh md:h-(--walk-d)"
+      style={{ "--walk-m": `${(1 + TOTAL * SCROLL.mobile) * 100}svh`, "--walk-d": `${(1 + TOTAL * SCROLL.desktop) * 100}svh` } as CSSProperties}
+    >
+      <div ref={stage} className="sticky top-0 h-svh overflow-hidden">
         <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
-        <Grain absolute opacity={0.07} />
 
         {/* HUD: section label + look counter */}
         <div data-hud className="absolute inset-x-0 top-[88px] z-10 mx-auto flex max-w-[1400px] items-start justify-between px-5 md:top-[104px] md:px-10">
@@ -265,8 +278,8 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
             <div key={l.model} data-look className="invisible pointer-events-none absolute inset-0 z-10">
               {/* left: look number + line */}
               <div className="walk-copy absolute bottom-[168px] left-5 md:bottom-auto md:left-10 md:top-[30%] lg:left-[max(40px,calc(50vw-660px))]">
-                <p data-in className="font-mono text-[11px] uppercase tracking-[0.3em] text-tan">Look</p>
-                <p data-in className="font-display text-[clamp(64px,10vw,168px)] uppercase leading-[0.82] text-cream">{pad(i + 1)}</p>
+                <p data-in className="mb-[clamp(10px,1.1vw,18px)] font-mono text-[11px] uppercase tracking-[0.3em] text-tan">Look</p>
+                <p data-in className="font-display text-[clamp(64px,10vw,168px)] uppercase leading-[0.86] text-cream">{pad(i + 1)}</p>
                 <p data-in className="mt-3 max-w-[11ch] font-serif text-[clamp(22px,2.4vw,36px)] italic leading-[1.05] text-cream-2 max-md:hidden">
                   {LINES[i]}
                 </p>
@@ -274,7 +287,8 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
 
               {/* right (desktop) / bottom (mobile): the pieces */}
               <div className="pointer-events-auto absolute inset-x-3 bottom-3 md:inset-x-auto md:bottom-auto md:right-10 md:top-[30%] md:w-[320px] lg:right-[max(40px,calc(50vw-660px))]">
-                <div data-in className="glass p-3 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.7)] md:p-4">
+                {/* solid tint, no backdrop blur: the canvas under it repaints on every scroll frame */}
+                <div data-in className="rounded-[18px] border border-cream/14 bg-[rgb(34_5_11/0.88)] p-3 md:p-4">
                   <p className="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.22em] text-cream-2/80 md:mb-3">
                     <span>Look {pad(i + 1)}</span>
                     <span className="text-tan">{l.top.slug.includes("polo") ? "Polo" : "Tee"} + {pieces[i][1].product.category}</span>

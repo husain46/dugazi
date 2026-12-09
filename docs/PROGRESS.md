@@ -85,6 +85,23 @@
 - **Turntable** (`src/components/product/Turntable.tsx`, for prompt 09, previewed in `/lab` with a scrub slider): `frames` mode draws the 72 rugby frames. `sides` mode turns the two Osseous photos in a WebGL shader. Each row of the silhouette is an ellipse; the front half samples the front photo and the back half the back photo (mirrored), blended at the seams. Lit as it turns (facing away is darker, warm rim light), with contact shadow + floor reflection. It dwells on front/back and passes quickly through the sides with a short motion blur, because no photo shows the side. Drag + inertia, idle spin (off for reduced motion); pass `angle` to drive it from scroll.
 - Checked at 1440×900 and 390×844 (headless Chrome): no console errors. Screens: `_refs/screens/p05-*.png`.
 
+## Fix pass: layout, quality, performance (done, 2026-12-09, before prompt 06)
+Measured in headless Chrome (Intel HD 620, 4 threads) at 1440, 1920 and 390. Screens: `_refs/screens/audit/before-*` / `after-*` (12 per width) + `*-report.json`. Scripts: `_refs/audit-tools/` (git-ignored).
+- **Biggest lag causes found**: (1) walk-up frames decoded again and again while scrolling (~5.9 s of image decode in a 4× throttled scroll); (2) ScrollTrigger pins: page jumped when they attached (CLS ≈ 2.0), and the pin width was measured while the preloader hid the scrollbar, which caused the right-edge strip; (3) all 360 frames requested from 2.5 screens away (2.5 MB / 149 frames on first view at 1440); (4) per-frame JS: canvas redrawn every tick, marquees always ticking, header `querySelectorAll` + lens rect reads each frame (~2 s); (5) raster: full-canvas redraws under grain blend + header backdrop blur.
+- **Layout**: `html, body { overflow-x: clip }`; hero and walk-up use `position: sticky` instead of pins (CLS 2.0 → 0, no overflow at any width, also with a real scrollbar on first visit). Walk-up fills the width at 1920 (the studio is extended from the clip's own edge colours, see `studio()` in `scene.ts`). The marquee overlaps the walk-up top, so there's no dark band between them. The LOOK label has its own spacing above the number. Desktop frames are bottom-anchored and sized so the head clears the header (`HEAD_CLEAR`).
+- **Quality**: desktop clips are never upscaled more than 1.2× (`MAX_UPSCALE`); the rest is studio. Frames re-extracted at WebP q90 + light unsharp (`frames.mjs` v3); mobile is 30 frames. Hero exit: the pink wash is gone. The hero is sticky, scales/drifts slightly, and the manifesto slides over it with a soft shadow edge. Header glass: 8px blur, wine tint at 90%, no shadow. `products/heavy-jogger.jpg` added (see Known issues).
+- **Perf**: `walkup/frames.ts` frame store. Look N loads first; the next look starts at 50% progress; looks far behind are dropped (budget 96 bitmaps desktop / 40 mobile). Frames are decoded with `createImageBitmap` off the main thread, and `close()` runs in idle time. The canvas only paints when the frame key changes, and it does not draw off-screen. DPR is capped at 2 (1.5 on mobile). Marquees tick only on screen, the hero lens stops when the hero is hidden, and the hero video (when it exists) pauses off-screen. Lenis lerp 0.1 on the gsap ticker; ScrollTrigger scrub `true` on desktop (no double smoothing). The `lite` class goes on `<html>` from the head script, so CSS and JS agree. Lite gets no grain, no backdrop blur, posters instead of sequences and fewer fibres.
+- **Errors**: fixed the Next dev overlay issue (`/product/[slug]` reads params inside Suspense), a head-script page error (`preloaderScript` moved to `lib/intro.ts`; a "use client" export can't be string-concatenated in a server component), a ResizeObserver crash after navigation, and the ScrollTrigger refresh after the preloader. Build + lint: 0 errors, 0 warnings (`_refs/**` now ignored by eslint).
+
+| Measure | Before | After |
+|---|---|---|
+| Whole-page scroll FPS, no throttle (1440 / 1920 / 390) | 55.5 / 55.6 / 59.7 | 58.1–58.6 / 53.8–58.3 / 57.1–60 |
+| Whole-page scroll FPS, 4× CPU throttle | 40–42 / 27–40 / 39–42 | 48–51 / 50 / 27–46 |
+| Janky frames (>33 ms), no throttle | 9 / 12 / 0 | 3 / 3–25 / 0–4 |
+| Layout shift (CLS) | ~2.0 | 0 |
+| First view (1440) | 2.5 MB, 149 frames | 0.45 MB, 0 frames |
+| Full scroll, desktop / mobile | 4.9 MB / 2.2 MB | 11.7 MB / 4.1 MB (q90 frames) |
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -104,6 +121,10 @@
 - Osseous 3D turn is built from two photos: front/back look great, but the side view is approximated (no photo shows it). A real turn clip would be better; drop `turntable/osseous-tee.mp4` and add it to `prep.py`.
 - `/lab` turntable at 1440 in headless Chrome renders in software (slow); real GPUs are fine. The loop checks its own rect each frame instead of an IntersectionObserver (which stalled there).
 - Hover cards' Add uses size M until prompt 09/10 adds size chips. Osseous card photo is the lifestyle shot.
+- `products/heavy-jogger.jpg` is a cut-out of the grey joggers from `walkup/model-5-end.jpg` on a matching brown backdrop (`_refs/audit-tools/jogger.py`). Replace it with a real studio shot.
+- Low-end rule (`liteScript` in `lib/motion.ts`): phones go lite at ≤4 cores, ≤4 GB or Save-Data. Desktops (fine pointer) only go lite at <4 threads or ≤2 GB, because a 4-thread laptop holds 60 fps with the full scene.
+- Walk-up, warm 1920 test (only the walk-up, frames given 6 s to load): this build is a little behind the old one (~46–58 fps vs ~54–60). The old build decoded all 360 frames up front. This one loads the next look while you scroll, to keep first load and memory low. Tested and ruled out: ImageBitmap vs `<img>`, studio fills, and eviction (budget 400 changed nothing). Revisit in prompt 14 (e.g. start the next look earlier on desktop).
+- Page weight after a full scroll went up (q90 frames for sharpness). First view went down 5×.
 
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
@@ -111,5 +132,5 @@ See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
 - 360° turn clips (or front + back stills) for the other products for the product page (09).
-- Studio product photos for `robotic-angel-tee`, `heavy-jogger`, `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
+- Studio product photos for `robotic-angel-tee`, `heavy-jogger` (temporary crop in place), `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
 - Hero cutout was made from a 1280×1600 photo; a higher-res original (2500px+) would look sharper on 4K screens.

@@ -1,5 +1,13 @@
 // Walk-up scene: layout, timeline maths and the canvas renderer (studio, floor, figures or real frames).
 import { BOX, dissolveMask, drawFigure, shade, type FigureLook, type Pose } from "./figure";
+import { dims, type Pic } from "./frames";
+
+/** Desktop clip framing: never upscale the 720p frames more than this (CSS px per frame px); the studio extends instead. */
+const MAX_UPSCALE = 1.2;
+/** His head must stay this far below the top of the screen (header 80px + breathing room), in CSS px. */
+const HEAD_CLEAR = 116;
+/** Highest point of his head in any pose, as a fraction of the frame height from the top (measured: 0.072–0.088). */
+const HEAD_TOP = 0.06;
 
 // Timeline, in units (the GSAP timeline uses the same numbers as seconds).
 export const WALK = 1;
@@ -121,7 +129,8 @@ function items(t: number, L: Layout, hasClip: (i: number) => boolean): Item[] {
       const u = clamp(local / WALK);
       const e = 1 - Math.pow(1 - u, 1.7);
       const z = 1 + 8 * (1 - e);
-      const x = lerp(L.cx + START_X[i] * L.w, L.cx, e);
+      // drawn figures drift in from the side; real clips already contain the walk (a full-frame drift would uncover an edge)
+      const x = clip ? L.cx : lerp(L.cx + START_X[i] * L.w, L.cx, e);
       const it = near(i, x, z, 1 - smooth(0.8, 1, u), e * Math.PI * 9);
       if (clip) it.frame = clamp(local / SEG);
       if (i === 4 && la > 0) continue;
@@ -160,10 +169,13 @@ export type Settle = { s: number; x: number; y: number };
 
 export type Sources = {
   looks: FigureLook[];
-  frame: (look: number, f: number) => HTMLImageElement | undefined; // nearest loaded frame
-  poster: (look: number) => HTMLImageElement | undefined; // end still (fallback, low-end, model 1's final pose)
+  begin: () => void; // a real draw starts (the frames requested next are the ones on screen)
+  frame: (look: number, f: number) => Pic | undefined; // nearest decoded frame
+  count: (look: number) => number; // frames in the look's sequence (0 = poster only)
+  poster: (look: number) => Pic | undefined; // end still (fallback, low-end, model 1's final pose)
   settle: (look: number) => Settle | undefined; // clip ends early, crossfades into the poster from this transform
   window: number; // frames are this fraction of the full frame width (centre crop on mobile), else 1
+  lite: boolean; // low-end: fewer particles
   lineup: () => HTMLImageElement | undefined;
   matte: () => HTMLImageElement | undefined; // lineup people only (alpha)
 };
@@ -190,6 +202,12 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
   let L = layout(1, 1);
   let dpr = 1;
   const focus = [0, 0, 0, 0, 0]; // 0..1 spotlight per lineup model (hover / tap)
+  let lastKey: string | null = null;
+  let dirty = true;
+  const ids = new WeakMap<object, number>();
+  let nextId = 1;
+  const id = (o: object | undefined) => (o ? (ids.get(o) ?? (ids.set(o, nextId), nextId++)) : 0);
+  const edges = new WeakMap<Pic, ReturnType<typeof edgeStrips>>(); // studio extension, per poster
 
   const grow = (c: HTMLCanvasElement, w: number, h: number) => {
     if (c.width < w) c.width = w;
@@ -198,10 +216,11 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
 
   function resize(w: number, h: number) {
     L = layout(w, h);
-    dpr = Math.min(window.devicePixelRatio || 1, L.mobile ? 1.5 : 1.75);
+    dpr = Math.min(window.devicePixelRatio || 1, L.mobile ? 1.5 : 2);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     plate = false;
+    dirty = true;
     return L;
   }
 
@@ -442,7 +461,7 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
       // loose cotton fibres drifting up
       const a = it.dissolve;
       ctx.fillStyle = "#FFF3D6";
-      for (let j = 0; j < 36; j++) {
+      for (let j = 0; j < (src.lite ? 12 : 36); j++) {
         const s = it.look * 41 + j;
         const px = it.x + (rand(s) - 0.5) * 0.34 * it.h + (rand(s + 3) - 0.5) * a * 0.25 * it.h;
         const py = it.feet - (0.1 + rand(s + 1) * 0.85) * it.h - a * (0.1 + rand(s + 2) * 0.35) * it.h;
@@ -459,7 +478,7 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
    * Draw one clip image (a frame or the poster) into the full-frame rect `r`. Images are the centre `src.window` of
    * the frame (mobile) or all of it. k = how far into the settle transform (1 = at the last used frame, 0 = natural).
    */
-  function plot(c: CanvasRenderingContext2D, img: HTMLImageElement, r: Rect, st?: Settle, k = 0) {
+  function plot(c: CanvasRenderingContext2D, img: Pic, r: Rect, st?: Settle, k = 0) {
     const s = st ? lerp(1, st.s, k) : 1;
     const mx = st ? st.x * k : 0;
     const my = st ? st.y * k : 0;
@@ -467,17 +486,56 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
     c.drawImage(img, r.x + (((1 - win) / 2) * s + mx) * r.w, r.y + my * r.h, win * s * r.w, s * r.h);
   }
 
-  /** Stretch the image's top and bottom rows over whatever the rect leaves uncovered (spot beam up, floor down). */
-  function bleed(c: CanvasRenderingContext2D, img: HTMLImageElement, r: Rect) {
-    const { naturalWidth: iw, naturalHeight: ih } = img;
-    const x = r.x + ((1 - src.window) / 2) * r.w;
+  /**
+   * Extend the studio past the image on every side it doesn't reach: its own edge colours (averaged, so no streaks)
+   * stretched outwards, feathered into the image. Above: the dark ceiling + spot beam; below: the floor; sides: walls.
+   */
+  function studio(c: CanvasRenderingContext2D, ref: Pic, r: Rect) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const x = r.x + ((1 - src.window) / 2) * r.w; // the image's own rect (mobile images are a centre window)
     const w = src.window * r.w;
-    const b = r.y + r.h;
-    if (r.y > 0) c.drawImage(img, 0, 0, iw, 2, x, 0, w, r.y + 1);
-    if (b < canvas.height) c.drawImage(img, 0, ih - 2, iw, 2, x, b - 1, w, canvas.height - b + 1);
+    const right = x + w;
+    const bottom = r.y + r.h;
+    if (x <= 0 && right >= W && r.y <= 0 && bottom >= H) return;
+    let E = edges.get(ref);
+    if (!E) edges.set(ref, (E = edgeStrips(ref)));
+    const fh = r.h * 0.05;
+    if (r.y > 0) {
+      c.drawImage(E.t.solid, 0, 0, STRIP, 1, x, 0, w, r.y + 1);
+      c.drawImage(E.t.feather, 0, 0, STRIP, FEATHER, x, r.y, w, fh);
+    }
+    if (bottom < H) {
+      c.drawImage(E.b.solid, 0, 0, STRIP, 1, x, bottom - 1, w, H - bottom + 1);
+      c.drawImage(E.b.feather, 0, 0, STRIP, FEATHER, x, bottom - fh, w, fh);
+    }
+    if (x <= 0 && right >= W) return;
+    const fw = w * 0.06;
+    // [source row, rows, dest y, height]: level with the ceiling extension, beside the image, level with the floor
+    const bands = [
+      [0, 1, 0, r.y],
+      [0, STRIP, r.y, r.h],
+      [STRIP - 1, 1, bottom, H - bottom],
+    ];
+    for (const [sy, sh, dy, dh] of bands) {
+      if (dh <= 0) continue;
+      if (x > 0) {
+        c.drawImage(E.l.solid, 0, sy, 1, sh, 0, dy, x + 1, dh);
+        c.drawImage(E.l.feather, 0, sy, FEATHER, sh, x, dy, fw, dh);
+      }
+      if (right < W) {
+        c.drawImage(E.r.solid, 0, sy, 1, sh, right - 1, dy, W - right + 1, dh);
+        c.drawImage(E.r.feather, 0, sy, FEATHER, sh, right - fw, dy, fw, dh);
+      }
+    }
   }
 
-  /** Real clip frame, full-bleed (cover), slid aside + dissolved on exit. Poster until frames load (and on low-end). */
+  /**
+   * Real clip frame, slid aside + dissolved on exit. Poster until frames decode (and on low-end).
+   * Desktop: never upscaled more than MAX_UPSCALE, feet on the floor (bottom-anchored), head clear of the header;
+   * whatever the frame leaves uncovered is studio (see studio()).
+   * Mobile: 78% of the height under the HUD (the images are a centre window), studio extends above and below.
+   */
   function clipFrame(it: Item) {
     const st = src.settle(it.look);
     const f = it.frame!;
@@ -487,19 +545,19 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
     if (!base) return figure({ ...it, frame: undefined }, mix(STUDIO.wall, LINE.wall, 0));
     const W = canvas.width;
     const H = canvas.height;
-    // cover the screen with the image we have, then grow that to the full frame (mobile images are a centre window).
-    // Mobile: 78% of the height, under the HUD, so his head clears the header; the studio bleeds above and below.
-    const s = Math.max(W / base.naturalWidth, (L.mobile ? H * 0.78 : H) / base.naturalHeight);
-    const fw = (base.naturalWidth * s) / src.window;
-    const fh = base.naturalHeight * s;
-    const r = { x: (W - fw) / 2 + (it.x - L.cx) * dpr, y: L.mobile ? H * 0.13 : (H - fh) / 2, w: fw, h: fh };
+    const [iw, ih] = dims(base);
+    const s = L.mobile
+      ? Math.max(W / iw, (H * 0.78) / ih)
+      : Math.min(Math.max(W / iw, H / ih), MAX_UPSCALE * dpr, (H - HEAD_CLEAR * dpr) / ((1 - HEAD_TOP) * ih));
+    const fw = (iw * s) / src.window;
+    const fh = ih * s;
+    const r = { x: (W - fw) / 2 + (it.x - L.cx) * dpr, y: L.mobile ? H * 0.13 : H - fh, w: fw, h: fh };
     const c = it.dissolve ? fx : ctx;
     if (it.dissolve) {
       grow(fc, W, H);
       fx.setTransform(1, 0, 0, 1, 0, 0);
       fx.clearRect(0, 0, W, H);
     }
-    if (L.mobile) bleed(c, base, r);
     if (img) plot(c, img, r);
     else {
       // no frames (yet / low-end): the end still, with a slow push-in so it isn't dead
@@ -513,6 +571,7 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
       plot(c, poster!, r, st, 1 - inOut(smooth(SETTLE[0], SETTLE[1], f)));
       c.globalAlpha = 1;
     }
+    studio(c, poster ?? base, r);
     if (!it.dissolve) return;
     fx.globalCompositeOperation = "destination-in";
     fx.drawImage(dissolveMask(it.dissolve), 0, 0, W, H);
@@ -520,10 +579,30 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
     ctx.drawImage(fc, 0, 0, W, H, 0, 0, W, H);
   }
 
+  /** What's on screen, as a string: draw() skips when it hasn't changed. null = always draw (drawn figures move). */
+  function keyOf(list: Item[], la: number) {
+    let k = `${la.toFixed(4)}|${focus.map((v) => v.toFixed(3)).join(",")}|${id(src.lineup())}`;
+    for (const it of list) {
+      if (it.frame === undefined) return null;
+      const n = src.count(it.look);
+      const fk = n && !src.settle(it.look) ? Math.round(it.frame * (n - 1)) : it.frame.toFixed(3);
+      k += `|${it.look}:${fk}:${Math.round(it.x * dpr)}:${it.dissolve.toFixed(3)}:${id(src.poster(it.look))}`;
+    }
+    return k;
+  }
+
+  /** Draw time t. Cheap to call on every scroll update: it only paints when the frame, positions or focus changed. */
   function draw(t: number, hasClip: (i: number) => boolean) {
     const la = inOut(lineupAmt(t));
-    background(la);
     const list = items(t, L, hasClip);
+    const key = keyOf(list, la);
+    if (!dirty && key !== null && key === lastKey) return;
+    lastKey = key;
+    dirty = false;
+    src.begin();
+    // an opaque clip frame + its studio extension covers the whole canvas: skip the 4 full-screen gradient fills
+    const covered = la === 0 && list.some((it) => it.frame !== undefined && it.dissolve === 0 && src.poster(it.look));
+    if (!covered) background(la);
     const fog = mix(STUDIO.wall, LINE.wall, la);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (const it of list) if (it.frame === undefined) floorFx(it);
@@ -546,6 +625,77 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
 
   /** Spotlight amount per lineup model (0..1). */
   const setFocus = (i: number, a: number) => void (focus[i] = a);
+  /** Something changed that the key can't see (a frame decoded or was released, an image loaded): redraw next time. */
+  const invalidate = () => void (dirty = true);
+  /** Build the lineup plate + the posters' studio strips ahead of time (call when idle), not mid-scroll. */
+  const prewarm = () => {
+    const img = src.lineup();
+    if (img && !plate) buildPlate(img);
+    for (let i = 0; i < 5; i++) {
+      const p = src.poster(i);
+      if (p && !edges.has(p)) edges.set(p, edgeStrips(p));
+    }
+  };
 
-  return { resize, draw, setFocus };
+  return { resize, draw, setFocus, invalidate, prewarm };
+}
+
+const STRIP = 48; // samples along an edge strip
+const FEATHER = 16; // samples across a feather strip
+
+/**
+ * The image's outer edges, averaged into 48 samples each (no grain, no streaks): `solid` (1 sample deep, stretched
+ * to fill the screen past that edge) and `feather` (the same colours, fading towards the image's middle).
+ * l / r: columns (outer 1.5% of the width); t / b: rows (outer 3% of the height).
+ */
+function edgeStrips(img: Pic) {
+  const [iw, ih] = dims(img);
+  const edge = (sx: number, sy: number, sw: number, sh: number, vertical: boolean, outerFirst: boolean) => {
+    const tmp = document.createElement("canvas");
+    tmp.width = sw;
+    tmp.height = sh;
+    const tx = tmp.getContext("2d", { willReadFrequently: true })!;
+    tx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    const d = tx.getImageData(0, 0, sw, sh).data;
+    const len = vertical ? sh : sw; // along the strip
+    const solid = document.createElement("canvas");
+    solid.width = vertical ? 1 : STRIP;
+    solid.height = vertical ? STRIP : 1;
+    const sctx = solid.getContext("2d")!;
+    const out = sctx.createImageData(solid.width, solid.height);
+    for (let k = 0; k < STRIP; k++) {
+      const a0 = Math.floor((k * len) / STRIP);
+      const a1 = Math.max(a0 + 1, Math.floor(((k + 1) * len) / STRIP));
+      const sum = [0, 0, 0];
+      let n = 0;
+      for (let a = a0; a < a1; a++)
+        for (let b = 0; b < (vertical ? sw : sh); b++, n++) {
+          const i = vertical ? a * sw + b : b * sw + a;
+          for (let ch = 0; ch < 3; ch++) sum[ch] += d[i * 4 + ch];
+        }
+      for (let ch = 0; ch < 3; ch++) out.data[k * 4 + ch] = sum[ch] / n;
+      out.data[k * 4 + 3] = 255;
+    }
+    sctx.putImageData(out, 0, 0);
+    const feather = document.createElement("canvas");
+    feather.width = vertical ? FEATHER : STRIP;
+    feather.height = vertical ? STRIP : FEATHER;
+    const fctx = feather.getContext("2d")!;
+    fctx.drawImage(solid, 0, 0, feather.width, feather.height);
+    fctx.globalCompositeOperation = "destination-in";
+    const g = vertical ? fctx.createLinearGradient(0, 0, FEATHER, 0) : fctx.createLinearGradient(0, 0, 0, FEATHER);
+    g.addColorStop(0, `rgb(0 0 0 / ${outerFirst ? 1 : 0})`);
+    g.addColorStop(1, `rgb(0 0 0 / ${outerFirst ? 0 : 1})`);
+    fctx.fillStyle = g;
+    fctx.fillRect(0, 0, feather.width, feather.height);
+    return { solid, feather };
+  };
+  const cw = Math.max(2, Math.round(iw * 0.015));
+  const rh = Math.max(2, Math.round(ih * 0.03));
+  return {
+    l: edge(0, 0, cw, ih, true, true),
+    r: edge(iw - cw, 0, cw, ih, true, false),
+    t: edge(0, 0, iw, rh, false, true),
+    b: edge(0, ih - rh, iw, rh, false, false),
+  };
 }

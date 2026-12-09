@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // reference images + local audit scripts, not app code
+    "_refs/**",
   ]),
 ]);
 

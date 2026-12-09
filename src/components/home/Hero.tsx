@@ -31,14 +31,34 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
     const el = root.current!;
     if (reducedMotion()) return;
     const q = gsap.utils.selector(el);
+    // Exit: the hero is sticky and the manifesto slides up over it (its top edge casts a deep-wine shadow, see
+    // Manifesto). Meanwhile a slow push-in; no colour wash over the cream letters. Hidden once fully covered.
     const ctx = gsap.context(() => {
       gsap
-        .timeline({ scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true } })
-        .to(q("[data-model-scroll]"), { scale: 1.16, yPercent: 6, ease: "none" }, 0)
-        .to(q("[data-word-scroll]"), { scale: 1.06, yPercent: 45, ease: "none" }, 0)
-        .to(q("[data-corners]"), { autoAlpha: 0, y: -40, ease: "none", duration: 0.35 }, 0)
-        .to(q("[data-dim]"), { opacity: 0.85, ease: "none" }, 0);
+        .timeline({
+          scrollTrigger: {
+            trigger: el,
+            start: "top top",
+            end: () => `+=${el.offsetHeight}`,
+            scrub: true,
+            onLeave: () => gsap.set(el, { visibility: "hidden" }),
+            onEnterBack: () => gsap.set(el, { visibility: "visible" }),
+          },
+        })
+        .to(q("[data-model-scroll]"), { scale: 1.08, yPercent: 3, ease: "none" }, 0)
+        .to(q("[data-word-scroll]"), { scale: 1.03, yPercent: 16, ease: "none" }, 0)
+        .to(q("[data-corners]"), { autoAlpha: 0, y: -40, ease: "none", duration: 0.3 }, 0);
     }, el);
+
+    // a hero film (when present) only plays on screen
+    const video = media.current instanceof HTMLVideoElement ? media.current : null;
+    const io =
+      video &&
+      new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && el.style.visibility !== "hidden") void video.play().catch(() => {});
+        else video.pause();
+      });
+    if (io) io.observe(el);
 
     // arriving through a page transition (intro already done): let the curtain clear first
     const delay = introDone() ? 0.45 : 0;
@@ -55,6 +75,7 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
     );
     return () => {
       off();
+      io?.disconnect();
       ctx.revert();
     };
   }, []);
@@ -63,7 +84,7 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
     <section
       ref={root}
       aria-label="DUGAZI — Record 03"
-      className="relative h-svh min-h-[620px] overflow-hidden bg-[radial-gradient(85%_70%_at_50%_40%,#9a1530_0%,var(--color-burgundy)_45%,var(--color-wine)_100%)]"
+      className="sticky top-[min(0px,calc(100svh-620px))] h-svh min-h-[620px] overflow-hidden bg-[radial-gradient(85%_70%_at_50%_40%,#9a1530_0%,var(--color-burgundy)_45%,var(--color-wine)_100%)]"
     >
       {/* one warm spotlight from above */}
       <div
@@ -75,7 +96,7 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
       {/* layer 1: the word */}
       <div
         data-word-scroll
-        className="absolute inset-x-0 top-[14%] flex justify-center md:top-[clamp(104px,calc(100%-250px-29.5vw),27%)]"
+        className="absolute inset-x-0 top-[14%] flex justify-center will-change-transform md:top-[clamp(104px,calc(100%-250px-29.5vw),27%)]"
       >
         <h1
           data-hero-in
@@ -91,7 +112,8 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
       </div>
 
       {/* layer 2: the model, cut out in front of the word */}
-      <div data-model-scroll className="absolute bottom-[-2svh] left-1/2 h-[74svh] origin-[50%_30%] -translate-x-1/2 md:bottom-[-7svh] md:h-[93svh]">
+      {/* scroll-scaled layers are will-change: rasterised once, scaled on the GPU (no re-raster per frame) */}
+      <div data-model-scroll className="absolute bottom-[-2svh] left-1/2 h-[74svh] origin-[50%_30%] -translate-x-1/2 will-change-transform md:bottom-[-7svh] md:h-[93svh]">
         <div data-model-in data-hero-in className="relative h-full">
           {hasVideo ? (
             <video
@@ -129,7 +151,6 @@ export default function Hero({ film, macro }: { film: { webm: string | null; mp4
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] bg-[linear-gradient(to_top,var(--color-wine)_0%,rgb(75_10_20/0.92)_22%,rgb(75_10_20/0.55)_55%,rgb(75_10_20/0)_100%)] md:h-[22%]"
       />
-      <div data-dim aria-hidden className="pointer-events-none absolute inset-0 bg-wine opacity-0" />
 
       {/* corner info */}
       <div

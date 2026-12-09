@@ -1,6 +1,7 @@
 // Walk-up frames: public/assets/walkup/model-N.mp4 → webp frame sequences for the scroll-scrubbed canvas.
 //   desktop: walkup/model-N/frame_001.webp … (1216×684: the clip minus a 5% border that holds the Veo watermark)
-//   mobile:  walkup/model-N/m/frame_001.webp … (every 2nd frame, a centre window MOBILE_WINDOW wide, so he stays large)
+//   mobile:  walkup/model-N/m/frame_001.webp … (MOBILE_FRAMES, a centre window MOBILE_WINDOW wide, so he stays large)
+//   All webp q90 + a light unsharp (the clips are 720p; the scene never upscales them more than ~1.2×).
 //   poster:  walkup/model-N-end.jpg → model-N/poster.webp (+ m/poster.webp), same crop. Fallback + low-end phones.
 // Also lineup.jpg → lineup-m.webp (mobile). Writes walkup/frames.json, which the home page reads at build.
 // Runs before every build (prebuild). Skips clips whose source files haven't changed (size stamp in frames.json).
@@ -11,8 +12,11 @@ import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
 
 const DIR = join(process.cwd(), "public/assets/walkup");
-const FRAMES = 72; // desktop frames per clip (mobile gets half)
-const VERSION = 2; // bump to force re-extraction
+const FRAMES = 72; // desktop frames per clip
+const MOBILE_FRAMES = 30; // fewer + smaller on phones
+const QUALITY = 90;
+const SHARPEN = "unsharp=5:5:0.55:5:5:0"; // light luma sharpen after scaling/cropping
+const VERSION = 3; // bump to force re-extraction
 const MOBILE_WINDOW = 0.44; // mobile frames keep the centre 44% of the width
 const CROP = "crop=trunc(iw*0.95/2)*2:trunc(ih*0.95/2)*2:trunc(iw*0.025):0"; // drops the bottom-right watermark
 const WINDOW = `crop=trunc(iw*${MOBILE_WINDOW}/2)*2:ih`;
@@ -43,7 +47,7 @@ function extract(clip, out, n, until, filters, quality) {
 }
 
 const still = (src, out, filters, quality) =>
-  run(["-i", src, "-vf", ["scale=1280:720:flags=lanczos", ...filters].join(","), "-c:v", "libwebp", "-quality", String(quality), out]);
+  run(["-i", src, "-vf", ["scale=1280:720:flags=lanczos", ...filters, SHARPEN].join(","), "-c:v", "libwebp", "-quality", String(quality), out]);
 
 if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
 let old = { clips: {} };
@@ -63,14 +67,14 @@ for (let n = 1; n <= 5; n++) {
   const cfg = CLIPS[n] ?? {};
   const stamp = `${VERSION}:${size(clip)}:${size(end)}:${cfg.until ?? ""}`;
   const poster = existsSync(end);
-  if (old.clips?.[n]?.stamp !== stamp || count(out) !== FRAMES || count(join(out, "m")) !== FRAMES / 2) {
+  if (old.clips?.[n]?.stamp !== stamp || count(out) !== FRAMES || count(join(out, "m")) !== MOBILE_FRAMES) {
     console.log(`walkup: extracting model-${n}.mp4`);
     rmSync(out, { recursive: true, force: true });
-    extract(clip, out, FRAMES, cfg.until, [CROP], 72);
-    extract(clip, join(out, "m"), FRAMES / 2, cfg.until, [CROP, WINDOW], 70);
+    extract(clip, out, FRAMES, cfg.until, [CROP, SHARPEN], QUALITY);
+    extract(clip, join(out, "m"), MOBILE_FRAMES, cfg.until, [CROP, WINDOW, SHARPEN], QUALITY);
     if (poster) {
-      still(end, join(out, "poster.webp"), [CROP], 80);
-      still(end, join(out, "m/poster.webp"), [CROP, WINDOW], 78);
+      still(end, join(out, "poster.webp"), [CROP], QUALITY);
+      still(end, join(out, "m/poster.webp"), [CROP, WINDOW], QUALITY);
     }
   }
   manifest.clips[n] = { desktop: count(out), mobile: count(join(out, "m")), poster, ...(cfg.settle && { settle: cfg.settle }), stamp };

@@ -27,25 +27,29 @@ export default function Header() {
   // glass pill after 40px; light variant while a data-theme="light" section sits under the header
   useEffect(() => {
     let raf = 0;
+    let lights: Element[] = [];
+    const find = () => (lights = [...document.querySelectorAll("[data-theme='light']")]); // once per page, not per frame
     const check = () => {
       raf = 0;
       setScrolled(window.scrollY > 40);
       const y = 36;
       setOnCream(
-        [...document.querySelectorAll("[data-theme='light']")].some((el) => {
+        lights.some((el) => {
           const r = el.getBoundingClientRect();
           return r.top <= y && r.bottom >= y;
         }),
       );
     };
     const schedule = () => (raf ||= requestAnimationFrame(check));
+    const resize = () => (find(), schedule());
+    find();
     schedule();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", resize);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", resize);
     };
   }, [pathname]);
 
@@ -71,13 +75,13 @@ export default function Header() {
     <>
       <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-5 md:pt-4">
         <div
-          className={`mx-auto flex h-14 max-w-[1400px] items-center justify-between rounded-[18px] border px-4 transition-[background-color,border-color,backdrop-filter,box-shadow,color] duration-500 md:h-16 md:px-6 ${
+          className={`mx-auto flex h-14 max-w-[1400px] items-center justify-between rounded-[18px] border px-4 transition-[background-color,border-color,color] duration-500 md:h-16 md:px-6 ${
             light ? "text-wine" : "text-cream"
           } ${
             scrolled && !open
               ? light
-                ? "border-wine/12 bg-cream/70 shadow-[0_20px_50px_-30px_rgb(75_10_20/0.35)] backdrop-blur-[14px]"
-                : "border-cream/16 bg-wine/45 shadow-[0_20px_50px_-30px_rgb(0_0_0/0.7)] backdrop-blur-[14px]"
+                ? "border-wine/12 bg-cream/[0.93] backdrop-blur-[8px]"
+                : "border-cream/14 bg-[rgb(52_6_14/0.9)] backdrop-blur-[8px]"
               : "border-transparent bg-transparent"
           }`}
         >

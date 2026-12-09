@@ -7,11 +7,14 @@ import { asset, publicJson } from "@/lib/assets";
 export default function Home() {
   return (
     <main>
-      <Hero
-        film={{ webm: asset("/assets/film/hero.webm"), mp4: asset("/assets/film/hero.mp4") }}
-        macro={asset("/assets/film/cotton-macro.jpg")}
-      />
-      <Manifesto />
+      {/* the hero is sticky inside this wrapper; the manifesto slides up over it */}
+      <div>
+        <Hero
+          film={{ webm: asset("/assets/film/hero.webm"), mp4: asset("/assets/film/hero.mp4") }}
+          macro={asset("/assets/film/cotton-macro.jpg")}
+        />
+        <Manifesto />
+      </div>
       <Walkup
         media={publicJson<WalkupMedia>("/assets/walkup/frames.json", { clips: {}, lineup: null })}
         photos={looks.map((l) => ({ top: asset(photoPath(l.top)), bottom: asset(photoPath(l.bottom)) }))}

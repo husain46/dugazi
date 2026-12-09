@@ -30,24 +30,29 @@ export default function Marquee({
     let dir = -1;
     let boost = 0;
     const setX = gsap.quickSetter(el, "x", "px");
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: "top bottom",
-      end: "bottom top",
-      onUpdate: (self) => {
-        dir = self.direction === 1 ? -1 : 1;
-        boost = Math.min(Math.abs(self.getVelocity()) / 220, 9);
-      },
-    });
-
+    let half = 0;
     const tick = (_t: number, dt: number) => {
-      const half = el.scrollWidth / 2;
       boost *= 0.93; // ease back to resting speed
       x += dir * speed * (1 + boost) * (dt / 1000);
       x = gsap.utils.wrap(-half, 0, x);
       setX(x);
     };
-    gsap.ticker.add(tick);
+    // only ticks while on screen
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: "top bottom",
+      end: "bottom top",
+      onToggle: (self) => {
+        gsap.ticker.remove(tick);
+        if (!self.isActive) return;
+        half = el.scrollWidth / 2;
+        gsap.ticker.add(tick);
+      },
+      onUpdate: (self) => {
+        dir = self.direction === 1 ? -1 : 1;
+        boost = Math.min(Math.abs(self.getVelocity()) / 220, 9);
+      },
+    });
     return () => {
       gsap.ticker.remove(tick);
       st.kill();

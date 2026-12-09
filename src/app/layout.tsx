@@ -5,8 +5,10 @@ import Footer from "@/components/Footer";
 import Grain from "@/components/Grain";
 import Header from "@/components/Header";
 import PageTransition from "@/components/PageTransition";
-import Preloader, { preloaderScript } from "@/components/Preloader";
+import Preloader from "@/components/Preloader";
+import { preloaderScript } from "@/lib/intro";
 import SmoothScroll from "@/components/SmoothScroll";
+import { liteScript } from "@/lib/motion";
 import "./globals.css";
 
 const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"] });
@@ -32,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: preloaderScript }} />
+        <script dangerouslySetInnerHTML={{ __html: preloaderScript + liteScript }} />
       </head>
       <body className="min-h-svh bg-burgundy text-cream">
         <SmoothScroll />

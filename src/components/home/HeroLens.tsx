@@ -190,7 +190,7 @@ export default function HeroLens({
 
     const tick = () => {
       const el = media.current;
-      if (!visible || !el || lens.open < 0.001) {
+      if (!visible || !el || lens.open < 0.001 || stageEl.style.visibility === "hidden") {
         wrap.style.opacity = "0";
         return;
       }
@@ -241,7 +241,7 @@ export default function HeroLens({
   return (
     <div ref={root} aria-hidden className="pointer-events-none absolute left-0 top-0 z-[5] opacity-0 will-change-transform">
       <canvas ref={canvasRef} className="block rounded-full shadow-[0_24px_60px_rgb(20_4_8/0.45)]" />
-      <span className="absolute left-full top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-wine/70 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.24em] text-cream backdrop-blur-sm max-md:hidden">
+      <span className="absolute left-full top-1/2 ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-wine/85 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.24em] text-cream max-md:hidden">
         Combed cotton ×2
       </span>
     </div>

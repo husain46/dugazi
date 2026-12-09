@@ -28,6 +28,22 @@ html {
   color: var(--color-cream);
 }
 
+/* Safety net: nothing may scroll sideways. `clip` (not `hidden`) so position: sticky keeps working. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Low-end devices (html.lite, see liteScript): no grain blending, no backdrop blur */
+.lite .grain {
+  display: none;
+}
+.lite .glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgb(36 5 11 / 0.9);
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

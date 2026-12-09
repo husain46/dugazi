@@ -13,6 +13,7 @@ Sorted 2026-12-09 from 3 WhatsApp zips (71 images, 5 videos, no exact duplicates
 | `products/crest-polo.jpg` | Crest Polo, navy (Royal Navy), back view, rust backdrop, 533×666 | 07, 08, 09 |
 | `products/authentic-jogger.jpg` | Authentic Jogger, black, back (DUGAZI DZ pocket patch), 533×666 | 07, 08, 09 |
 | `products/revolutionary-jogger.jpg` | Revolutionary Jogger, sand beige, tonal side panel ("Revolutionary" emboss), 533×666 | 07, 08, 09 |
+| `products/heavy-jogger.jpg` | Heavy Jogger, grey melange. **Temporary**: cut out of `walkup/model-5-end.jpg` onto a brown studio backdrop, 533×666. Replace with a real studio shot | Look 05 card, 07, 08, 09 |
 | `products/osseous-tee.jpg` | Osseous Tee, beige, bone/leaf back print. **Lifestyle shot** (pickleball court), not a studio shot. 1280×1600 | 08, 09 (until a studio shot arrives) |
 | `products/extra-cult-tee.jpg` | "DUGAZI CULT" tee, tan, chest text + hem target print. **Not in products.ts** | Not used yet |
 | `products/extra-dz-angel-tee.jpg` | White slub tee, DZ + small angel figure back print. **Not in products.ts** | Not used yet |
@@ -117,7 +118,7 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 ## 3. Still missing
 - **Founder photo** `about/umang.jpg`: no photo is clearly Umang. Use the silhouette placeholder.
 - **Studio front shots** for every product (we only have backs for the polos/joggers) and **higher-res** files (all studio shots are 533×666).
-- Product photos for: `chest-stamp-tee`, `side-note-tee`, `gravitational-tee`, `loud-front-tee`, `robotic-angel-tee`, `heavy-jogger`, `dz-leisure-pants`. A studio shot for `osseous-tee`.
+- Product photos for: `chest-stamp-tee`, `side-note-tee`, `gravitational-tee`, `loud-front-tee`, `robotic-angel-tee`, `heavy-jogger` (temporary crop in place), `dz-leisure-pants`. A studio shot for `osseous-tee`.
 - Prices/names for the 5 extra products if the client wants them on the site.
 - **Logo vector** (SVG/AI) — only a 156px avatar crop exists.
 - Turntables for the other products (`turntable/<slug>.mp4`, real 360° clip) or front + back stills like Osseous.

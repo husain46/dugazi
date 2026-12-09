@@ -114,7 +114,7 @@ function Sheet({ look, pieces, onClose }: { look: number; pieces: Piece[] | null
       aria-label={`Look ${pad(n + 1)}`}
       aria-hidden={!open}
       inert={!open}
-      className="absolute inset-x-2 bottom-2 z-30 rounded-[20px] md:inset-x-auto md:bottom-6 md:right-6 md:w-[400px] border border-cream/15 bg-[rgb(20_6_9/0.82)] p-3.5 text-cream shadow-[0_-20px_60px_-20px_rgb(0_0_0/0.8)] backdrop-blur-[14px] transition-[translate,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
+      className="absolute inset-x-2 bottom-2 z-30 rounded-[20px] md:inset-x-auto md:bottom-6 md:right-6 md:w-[400px] border border-cream/15 bg-[rgb(20_6_9/0.82)] p-3.5 text-cream shadow-[0_-20px_60px_-20px_rgb(0_0_0/0.8)] backdrop-blur-[8px] transition-[translate,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
       style={{ translate: open ? "0 0" : "0 110%", opacity: open ? 1 : 0 }}
     >
       <div className="mb-3 flex items-center justify-between">

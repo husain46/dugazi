@@ -41,8 +41,14 @@ export default function Manifesto() {
       gsap.to(q(".strike-path"), {
         strokeDashoffset: 0,
         ease: "none",
-        scrollTrigger: { trigger: title, start: "top 50%", end: "bottom 45%", scrub: 0.6 },
+        scrollTrigger: { trigger: title, start: "top 50%", end: "bottom 45%", scrub: true },
       });
+      // the sheet's leading edge darkens the hero underneath as it slides over it
+      gsap.fromTo(
+        q("[data-edge]"),
+        { opacity: 0 },
+        { opacity: 1, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "top top", scrub: true } },
+      );
       gsap.from(q("[data-fade]"), {
         y: 24,
         autoAlpha: 0,
@@ -56,7 +62,12 @@ export default function Manifesto() {
   }, []);
 
   return (
-    <section ref={root} aria-labelledby="manifesto-title">
+    <section ref={root} aria-labelledby="manifesto-title" className="relative z-10">
+      <div
+        data-edge
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-full h-[22svh] bg-[linear-gradient(to_top,rgb(30_4_9/0.8),rgb(30_4_9/0.3)_40%,rgb(30_4_9/0))] opacity-0"
+      />
       <div data-theme="light" className="bg-cream text-burgundy">
         <div className="mx-auto max-w-[1400px] px-5 pb-16 pt-28 md:px-10 md:pb-24 md:pt-44">
           <div className="flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.24em] text-wine/70">
@@ -117,8 +128,8 @@ export default function Manifesto() {
         </div>
       </div>
 
-      {/* velocity marquee: two crossing bands over the cream → wine seam */}
-      <div className="relative h-[clamp(200px,22vw,330px)] overflow-hidden bg-[linear-gradient(var(--color-cream)_50%,var(--color-wine)_50%)]">
+      {/* velocity marquee: two crossing bands over the seam; the lower half overlaps the walk-up's studio (no dead band) */}
+      <div className="relative -mb-[clamp(100px,11vw,165px)] h-[clamp(200px,22vw,330px)] overflow-x-clip bg-[linear-gradient(var(--color-cream)_50%,transparent_50%)]">
         <div className="absolute left-[-5%] top-1/2 w-[110%] -translate-y-1/2 rotate-[2.2deg] bg-tan py-3 text-wine shadow-[0_10px_30px_rgb(75_10_20/0.2)]">
           <Marquee items={SMALL} speed={36} className="font-mono text-[11px] uppercase tracking-[0.3em] md:text-[12px]" />
         </div>

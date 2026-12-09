@@ -6,9 +6,15 @@ export const reducedMotion = () =>
 export const finePointer = () =>
   typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-/** Rough low-end check (few cores / little memory): skip decorative WebGL, keep stills. */
+/**
+ * Low-end check: posters instead of frame sequences, fewer particles, no heavy shaders, no grain blend.
+ * Phones/tablets: ≤4 GB memory, ≤4 cores, or Save-Data. Desktops (fine pointer): <4 threads or ≤2 GB, because
+ * 4-thread laptops (tested: Intel HD 620) hold 60fps on the full walk-up.
+ * Inlined as a <head> script too (liteScript), which sets html.lite before first paint for the CSS side.
+ */
 export const lowEnd = () => {
-  if (typeof navigator === "undefined") return false;
-  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  return (navigator.hardwareConcurrency ?? 8) < 4 || mem <= 2;
+  if (typeof document === "undefined") return false;
+  return document.documentElement.classList.contains("lite");
 };
+
+export const liteScript = `try{var n=navigator,m=n.deviceMemory||8,c=n.hardwareConcurrency||8,s=n.connection&&n.connection.saveData,d=matchMedia("(hover: hover) and (pointer: fine)").matches;if(s||(d?c<4||m<=2:c<=4||m<=4))document.documentElement.classList.add("lite")}catch(e){}`;
