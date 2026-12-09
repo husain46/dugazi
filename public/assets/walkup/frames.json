@@ -1,4 +1,46 @@
 {
-  "clips": {},
-  "lineup": null
+  "mobileWindow": 0.44,
+  "clips": {
+    "1": {
+      "desktop": 72,
+      "mobile": 36,
+      "poster": true,
+      "settle": {
+        "s": 1.23,
+        "x": -0.1188,
+        "y": -0.0193
+      },
+      "stamp": "2:1513303:117314:3.6"
+    },
+    "2": {
+      "desktop": 72,
+      "mobile": 36,
+      "poster": true,
+      "stamp": "2:1430415:114701:"
+    },
+    "3": {
+      "desktop": 72,
+      "mobile": 36,
+      "poster": true,
+      "stamp": "2:1306934:103019:"
+    },
+    "4": {
+      "desktop": 72,
+      "mobile": 36,
+      "poster": true,
+      "stamp": "2:1268561:103042:"
+    },
+    "5": {
+      "desktop": 72,
+      "mobile": 36,
+      "poster": true,
+      "stamp": "2:1380009:126388:"
+    }
+  },
+  "lineup": {
+    "desktop": "/assets/walkup/lineup.jpg",
+    "mobile": "/assets/walkup/lineup-m.webp",
+    "matte": "/assets/walkup/lineup-matte.webp",
+    "stamp": "2:227462"
+  }
 }

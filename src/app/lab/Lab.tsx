@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Grain from "@/components/Grain";
 import Button from "@/components/ui/Button";
 import Glass from "@/components/ui/Glass";
@@ -13,6 +14,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import SizeChips from "@/components/ui/SizeChips";
 import SlashLabel from "@/components/ui/SlashLabel";
 import { getProduct } from "@/data/products";
+import Turntable, { type TurnData } from "@/components/product/Turntable";
 import { useBag } from "@/store/bag";
 
 type Tone = "burgundy" | "cream" | "nero";
@@ -27,8 +29,9 @@ const rugby = getProduct("heritage-rugby-polo")!;
 const jogger = getProduct("authentic-jogger")!;
 const osseous = getProduct("osseous-tee")!;
 
-export default function Lab() {
+export default function Lab({ turns }: { turns: Record<string, TurnData> }) {
   const add = useBag((s) => s.add);
+  const [deg, setDeg] = useState<number | undefined>(undefined);
 
   return (
     <main>
@@ -42,6 +45,37 @@ export default function Lab() {
       {(["burgundy", "cream", "nero"] as Tone[]).map((t) => (
         <Kit key={t} tone={t} onAdd={() => add({ slug: rugby.slug, colour: rugby.colours[0], size: "M" })} />
       ))}
+      <section className="bg-nero px-6 py-20 text-cream md:px-10">
+        <div className="mx-auto max-w-[1400px]">
+          <SlashLabel parts={["Lab", "Prompt 05", "360° turn (product page, prompt 09)"]} className="text-tan" />
+          <label className="mt-6 flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.2em] text-cream-2">
+            Scrub (scroll drives this in 09)
+            <input
+              data-scrub
+              type="range"
+              min={0}
+              max={360}
+              value={deg ?? 0}
+              onChange={(e) => setDeg(+e.target.value)}
+              className="w-64 accent-[var(--color-burgundy)]"
+            />
+            <span className="w-12 text-cream">{deg ?? "spin"}°</span>
+            <button type="button" onClick={() => setDeg(undefined)} className="rounded-full px-3 py-1 ring-1 ring-cream/40">
+              Spin / drag
+            </button>
+          </label>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {Object.entries(turns).map(([slug, d]) => (
+              <div key={slug} className="relative overflow-hidden rounded-[18px] ring-1 ring-cream/10">
+                <Turntable data={d} angle={deg} className="block h-[78svh] w-full cursor-grab active:cursor-grabbing" />
+                <p className="pointer-events-none absolute left-4 top-4 font-mono text-[10px] uppercase tracking-[0.24em] text-cream-2">
+                  {getProduct(slug)?.name} / {d.type === "frames" ? "72 frames, even by angle" : "front + back, turned in WebGL"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

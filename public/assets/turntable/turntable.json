@@ -1,0 +1,13 @@
+{
+  "heritage-rugby-polo": {
+    "type": "frames",
+    "base": "/assets/turntable/heritage-rugby-polo",
+    "frames": 72,
+    "mobileWindow": 0.44
+  },
+  "osseous-tee": {
+    "type": "sides",
+    "front": "/assets/turntable/osseous-tee/front.webp",
+    "back": "/assets/turntable/osseous-tee/back.webp"
+  }
+}

@@ -12,13 +12,31 @@ export const LINEUP_AT = 5 * SEG;
 export const TOTAL = LINEUP_AT + ASSEMBLE + HOLD;
 
 export type Layout = ReturnType<typeof layout>;
+export type Rect = { x: number; y: number; w: number; h: number };
+
+/** The real lineup photo (walkup/lineup.jpg): aspect + where each model stands, in 0..1 of the image. */
+export const LINEUP = {
+  aspect: 1672 / 941,
+  centres: [0.2, 0.355, 0.505, 0.655, 0.81],
+  gaps: [0.2763, 0.4306, 0.5766, 0.7285], // columns between neighbours (scripts/prep.py prints these)
+  head: 0.07,
+  feet: 0.91,
+  top: 0.31, // hotspot on the shirt
+  bottom: 0.64, // hotspot on the jogger
+};
 
 export function layout(w: number, h: number) {
   const mobile = w < 768;
   const lineH = mobile ? Math.min(h * 0.4, (w * 0.94) / 1.8) : h * 0.5;
   const spacing = mobile ? lineH * 0.36 : Math.min(lineH * 0.56, (w * 0.84 - lineH * 0.4) / 4);
   const lineFeet = h * (mobile ? 0.64 : 0.79);
+  // lineup photo: as big as fits with room above the heads for the title; the five always fit the width
+  const iw = Math.min(h * (mobile ? 0.5 : 0.74) * LINEUP.aspect, w * (mobile ? 1.26 : 1.22));
+  const ih = iw / LINEUP.aspect;
+  const bottom = mobile ? h * 0.6 + ih * 0.4 : Math.min(h * 0.97, h * 0.5 + ih * 0.62);
+  const lr: Rect = { x: (w - iw) / 2, y: bottom - ih, w: iw, h: ih };
   return {
+    lr,
     w,
     h,
     mobile,
@@ -138,11 +156,22 @@ function items(t: number, L: Layout, hasClip: (i: number) => boolean): Item[] {
   return out.sort((a, b) => b.z - a.z);
 }
 
+export type Settle = { s: number; x: number; y: number };
+
 export type Sources = {
   looks: FigureLook[];
   frame: (look: number, f: number) => HTMLImageElement | undefined; // nearest loaded frame
+  poster: (look: number) => HTMLImageElement | undefined; // end still (fallback, low-end, model 1's final pose)
+  settle: (look: number) => Settle | undefined; // clip ends early, crossfades into the poster from this transform
+  window: number; // frames are this fraction of the full frame width (centre crop on mobile), else 1
   lineup: () => HTMLImageElement | undefined;
+  matte: () => HTMLImageElement | undefined; // lineup people only (alpha)
 };
+
+/** Where a clip that settles ends (in 0..1 of the look's segment) and when the end still fades in. */
+const CLIP_END = 0.74;
+const FADE = [0.74, 0.86] as const; // the end still fades in from the clip's last used frame…
+const SETTLE = [0.74, 0.98] as const; // …and keeps easing back to its own framing after (camera settles)
 
 /** Canvas renderer. Call draw(t) on every timeline update and after resize. */
 export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
@@ -153,8 +182,14 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
   const rx = rc.getContext("2d")!;
   const kc = document.createElement("canvas"); // rim light
   const kx = kc.getContext("2d")!;
+  const pc = document.createElement("canvas"); // lineup plate (photo + extended studio), rebuilt on resize
+  const px = pc.getContext("2d")!;
+  const oc = document.createElement("canvas"); // hover dim overlay
+  const ox = oc.getContext("2d")!;
+  let plate = false;
   let L = layout(1, 1);
   let dpr = 1;
+  const focus = [0, 0, 0, 0, 0]; // 0..1 spotlight per lineup model (hover / tap)
 
   const grow = (c: HTMLCanvasElement, w: number, h: number) => {
     if (c.width < w) c.width = w;
@@ -166,7 +201,133 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
     dpr = Math.min(window.devicePixelRatio || 1, L.mobile ? 1.5 : 1.75);
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
+    plate = false;
     return L;
+  }
+
+  /**
+   * The lineup photo is 16:9 with little room above the heads. Build it once per size: the photo with feathered sides,
+   * the studio extended around it from its own edge colours (black above, so the title fits), the glossy floor
+   * stretched down below it.
+   */
+  function buildPlate(img: HTMLImageElement) {
+    const W = canvas.width;
+    const H = canvas.height;
+    pc.width = W;
+    pc.height = H;
+    const r = { x: L.lr.x * dpr, y: L.lr.y * dpr, w: L.lr.w * dpr, h: L.lr.h * dpr };
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    // average colour of both side edges, 32 rows
+    const sc = document.createElement("canvas");
+    sc.width = 2;
+    sc.height = 32;
+    const sx = sc.getContext("2d", { willReadFrequently: true })!;
+    sx.drawImage(img, 0, 0, iw * 0.03, ih, 0, 0, 1, 32);
+    sx.drawImage(img, iw * 0.97, 0, iw * 0.03, ih, 1, 0, 1, 32);
+    const d = sx.getImageData(0, 0, 2, 32).data;
+    const row = (k: number) => `rgb(${[0, 1, 2].map((c) => Math.round((d[k * 8 + c] + d[k * 8 + 4 + c]) / 2)).join(" ")})`;
+    px.fillStyle = row(0);
+    px.fillRect(0, 0, W, r.y + 1);
+    const g = px.createLinearGradient(0, r.y, 0, r.y + r.h);
+    for (let k = 0; k < 32; k++) g.addColorStop(k / 31, row(k));
+    px.fillStyle = g;
+    px.fillRect(0, r.y, W, r.h);
+    const below = Math.max(0, H - (r.y + r.h));
+    px.fillStyle = row(31);
+    px.fillRect(0, r.y + r.h - 1, W, below + 1);
+    // photo + its floor stretched below, sides feathered into the extension
+    const tc = document.createElement("canvas");
+    tc.width = Math.ceil(r.w);
+    tc.height = Math.ceil(r.h + below);
+    const tx = tc.getContext("2d")!;
+    tx.drawImage(img, 0, 0, r.w, r.h);
+    if (below > 0) tx.drawImage(img, 0, ih * 0.975, iw, ih * 0.025, 0, r.h - 1, r.w, below + 1);
+    tx.globalCompositeOperation = "destination-in";
+    const f = tx.createLinearGradient(0, 0, r.w, 0);
+    f.addColorStop(0, "rgb(0 0 0 / 0)");
+    f.addColorStop(0.06, "rgb(0 0 0 / 1)");
+    f.addColorStop(0.94, "rgb(0 0 0 / 1)");
+    f.addColorStop(1, "rgb(0 0 0 / 0)");
+    tx.fillStyle = f;
+    tx.fillRect(0, 0, r.w, r.h + below);
+    px.drawImage(tc, r.x, r.y);
+    // soften the photo's top edge, darken the stretched floor towards the bottom
+    const top = px.createLinearGradient(0, r.y, 0, r.y + r.h * 0.08);
+    top.addColorStop(0, row(0));
+    top.addColorStop(1, row(0).replace(")", " / 0)"));
+    px.fillStyle = top;
+    px.fillRect(0, r.y, W, r.h * 0.08);
+    if (below > 0) {
+      const fl = px.createLinearGradient(0, r.y + r.h, 0, H);
+      fl.addColorStop(0, "rgb(18 3 6 / 0.15)");
+      fl.addColorStop(1, "rgb(18 3 6 / 0.9)");
+      px.fillStyle = fl;
+      px.fillRect(0, r.y + r.h, W, below);
+    }
+    plate = true;
+  }
+
+  /** Others dim to 30%, the focused model keeps his light: a warm cone from above + a pool at his feet. */
+  function spotlight(alpha: number) {
+    const matte = src.matte();
+    const amt = Math.max(...focus);
+    if (!matte || amt <= 0.001) return;
+    const W = canvas.width;
+    const H = canvas.height;
+    const r = { x: L.lr.x * dpr, y: L.lr.y * dpr, w: L.lr.w * dpr, h: L.lr.h * dpr };
+    grow(oc, W, H);
+    ox.setTransform(1, 0, 0, 1, 0, 0);
+    ox.globalCompositeOperation = "source-over";
+    ox.clearRect(0, 0, W, H);
+    ox.fillStyle = "rgb(8 2 4 / 0.7)";
+    ox.fillRect(0, 0, W, H);
+    ox.globalCompositeOperation = "destination-out";
+    const edges = [0, ...LINEUP.gaps, 1];
+    focus.forEach((a, i) => {
+      if (a <= 0.001) return;
+      ox.save();
+      ox.beginPath();
+      ox.rect(r.x + edges[i] * r.w, 0, (edges[i + 1] - edges[i]) * r.w, H);
+      ox.clip();
+      ox.globalAlpha = a / amt;
+      ox.drawImage(matte, r.x, r.y, r.w, r.h);
+      ox.restore();
+    });
+    ctx.globalAlpha = amt * alpha;
+    ctx.drawImage(oc, 0, 0, W, H, 0, 0, W, H);
+    ctx.globalCompositeOperation = "screen";
+    focus.forEach((a, i) => {
+      if (a <= 0.001) return;
+      const cx = r.x + LINEUP.centres[i] * r.w;
+      const feet = r.y + LINEUP.feet * r.h;
+      const bw = 0.11 * r.w;
+      ctx.globalAlpha = a * alpha;
+      const top = r.y;
+      const cone = ctx.createLinearGradient(0, top, 0, feet);
+      cone.addColorStop(0, "rgb(255 214 170 / 0)");
+      cone.addColorStop(0.12, "rgb(255 214 170 / 0.2)");
+      cone.addColorStop(1, "rgb(255 190 150 / 0.04)");
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(cx - bw * 0.25, top);
+      ctx.lineTo(cx + bw * 0.25, top);
+      ctx.lineTo(cx + bw, feet);
+      ctx.lineTo(cx - bw, feet);
+      ctx.closePath();
+      ctx.fill();
+      ctx.save();
+      ctx.translate(cx, feet);
+      ctx.scale(1, 0.16);
+      const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, bw * 1.3);
+      pool.addColorStop(0, "rgb(255 205 170 / 0.35)");
+      pool.addColorStop(1, "rgb(255 205 170 / 0)");
+      ctx.fillStyle = pool;
+      ctx.fillRect(-bw * 1.3, -bw * 1.3, bw * 2.6, bw * 2.6);
+      ctx.restore();
+    });
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
   }
 
   function background(la: number) {
@@ -294,21 +455,65 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
     }
   }
 
-  /** Real clip frame, full-bleed (cover), slid aside + dissolved on exit. */
+  /**
+   * Draw one clip image (a frame or the poster) into the full-frame rect `r`. Images are the centre `src.window` of
+   * the frame (mobile) or all of it. k = how far into the settle transform (1 = at the last used frame, 0 = natural).
+   */
+  function plot(c: CanvasRenderingContext2D, img: HTMLImageElement, r: Rect, st?: Settle, k = 0) {
+    const s = st ? lerp(1, st.s, k) : 1;
+    const mx = st ? st.x * k : 0;
+    const my = st ? st.y * k : 0;
+    const win = src.window;
+    c.drawImage(img, r.x + (((1 - win) / 2) * s + mx) * r.w, r.y + my * r.h, win * s * r.w, s * r.h);
+  }
+
+  /** Stretch the image's top and bottom rows over whatever the rect leaves uncovered (spot beam up, floor down). */
+  function bleed(c: CanvasRenderingContext2D, img: HTMLImageElement, r: Rect) {
+    const { naturalWidth: iw, naturalHeight: ih } = img;
+    const x = r.x + ((1 - src.window) / 2) * r.w;
+    const w = src.window * r.w;
+    const b = r.y + r.h;
+    if (r.y > 0) c.drawImage(img, 0, 0, iw, 2, x, 0, w, r.y + 1);
+    if (b < canvas.height) c.drawImage(img, 0, ih - 2, iw, 2, x, b - 1, w, canvas.height - b + 1);
+  }
+
+  /** Real clip frame, full-bleed (cover), slid aside + dissolved on exit. Poster until frames load (and on low-end). */
   function clipFrame(it: Item) {
-    const img = src.frame(it.look, it.frame!);
-    if (!img) return figure({ ...it, frame: undefined }, mix(STUDIO.wall, LINE.wall, 0));
+    const st = src.settle(it.look);
+    const f = it.frame!;
+    const poster = src.poster(it.look);
+    const img = src.frame(it.look, st ? clamp(f / CLIP_END) : f);
+    const base = img ?? poster;
+    if (!base) return figure({ ...it, frame: undefined }, mix(STUDIO.wall, LINE.wall, 0));
     const W = canvas.width;
     const H = canvas.height;
-    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-    const iw = img.naturalWidth * s;
-    const ih = img.naturalHeight * s;
-    const dx = (W - iw) / 2 + (it.x - L.cx) * dpr;
-    if (!it.dissolve) return ctx.drawImage(img, dx, (H - ih) / 2, iw, ih);
-    grow(fc, W, H);
-    fx.setTransform(1, 0, 0, 1, 0, 0);
-    fx.clearRect(0, 0, W, H);
-    fx.drawImage(img, dx, (H - ih) / 2, iw, ih);
+    // cover the screen with the image we have, then grow that to the full frame (mobile images are a centre window).
+    // Mobile: 78% of the height, under the HUD, so his head clears the header; the studio bleeds above and below.
+    const s = Math.max(W / base.naturalWidth, (L.mobile ? H * 0.78 : H) / base.naturalHeight);
+    const fw = (base.naturalWidth * s) / src.window;
+    const fh = base.naturalHeight * s;
+    const r = { x: (W - fw) / 2 + (it.x - L.cx) * dpr, y: L.mobile ? H * 0.13 : (H - fh) / 2, w: fw, h: fh };
+    const c = it.dissolve ? fx : ctx;
+    if (it.dissolve) {
+      grow(fc, W, H);
+      fx.setTransform(1, 0, 0, 1, 0, 0);
+      fx.clearRect(0, 0, W, H);
+    }
+    if (L.mobile) bleed(c, base, r);
+    if (img) plot(c, img, r);
+    else {
+      // no frames (yet / low-end): the end still, with a slow push-in so it isn't dead
+      const z = lerp(1.08, 1, inOut(clamp(f)));
+      plot(c, base, { x: r.x - ((z - 1) * r.w) / 2, y: r.y - ((z - 1) * r.h) / 2, w: r.w * z, h: r.h * z });
+    }
+    const fade = st && img && poster ? smooth(FADE[0], FADE[1], f) : 0;
+    if (fade > 0) {
+      // model 1: the clip stops before Veo overshoots; the end pose fades in, easing from his last framing to its own
+      c.globalAlpha = fade;
+      plot(c, poster!, r, st, 1 - inOut(smooth(SETTLE[0], SETTLE[1], f)));
+      c.globalAlpha = 1;
+    }
+    if (!it.dissolve) return;
     fx.globalCompositeOperation = "destination-in";
     fx.drawImage(dissolveMask(it.dissolve), 0, 0, W, H);
     fx.globalCompositeOperation = "source-over";
@@ -330,14 +535,17 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
     // real lineup still, when it exists, takes over the drawn line
     const img = src.lineup();
     if (img && la > 0) {
-      const W = canvas.width;
-      const H = canvas.height;
-      const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-      ctx.globalAlpha = smooth(0.25, 0.9, la);
-      ctx.drawImage(img, (W - img.naturalWidth * s) / 2, (H - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
+      if (!plate) buildPlate(img);
+      const a = smooth(0.25, 0.9, la);
+      ctx.globalAlpha = a;
+      ctx.drawImage(pc, 0, 0);
       ctx.globalAlpha = 1;
+      spotlight(a);
     }
   }
 
-  return { resize, draw };
+  /** Spotlight amount per lineup model (0..1). */
+  const setFocus = (i: number, a: number) => void (focus[i] = a);
+
+  return { resize, draw, setFocus };
 }

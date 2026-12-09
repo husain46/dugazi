@@ -36,10 +36,10 @@ export type Look = { model: number; top: LookItem; bottom: LookItem };
 // Walk-up lineup: model N wears these (asset: public/assets/walkup/model-N.mp4)
 export const looks: Look[] = [
   { model: 1, top: { slug: "heritage-rugby-polo", colour: "Green-Blue stripe" }, bottom: { slug: "authentic-jogger", colour: "Black" } },
-  { model: 2, top: { slug: "robotic-angel-tee", colour: "Black" }, bottom: { slug: "revolutionary-jogger", colour: "Sand Beige" } },
-  { model: 3, top: { slug: "osseous-tee", colour: "Beige" }, bottom: { slug: "heavy-jogger", colour: "Grey Melange" } },
-  { model: 4, top: { slug: "linen-club-polo", colour: "Fawn" }, bottom: { slug: "dz-leisure-pants", colour: "Navy" } },
-  { model: 5, top: { slug: "crest-polo", colour: "Royal Navy" }, bottom: { slug: "heavy-jogger", colour: "Grey Melange" } },
+  { model: 2, top: { slug: "osseous-tee", colour: "Beige" }, bottom: { slug: "revolutionary-jogger", colour: "Sand Beige" } },
+  { model: 3, top: { slug: "linen-club-polo", colour: "Sea Green" }, bottom: { slug: "authentic-jogger", colour: "Black" } },
+  { model: 4, top: { slug: "crest-polo", colour: "Royal Navy" }, bottom: { slug: "revolutionary-jogger", colour: "Sand Beige" } },
+  { model: 5, top: { slug: "linen-club-polo", colour: "Fawn" }, bottom: { slug: "heavy-jogger", colour: "Grey Melange" } },
 ];
 
 /** Real product photo path for a colourway (may not exist yet; check with asset()). Fawn Linen Club Polo is linen-club-polo-2. */

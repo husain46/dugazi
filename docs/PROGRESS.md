@@ -6,7 +6,7 @@
 - [x] 02 — Preloader, cursor, transitions, sound
 - [x] 03 — Hero + manifesto
 - [x] 04 — Walk-up lineup (desktop) (+ hero fixes)
-- [ ] 05 — Lineup hover + mobile walk-up
+- [x] 05 — Lineup hover + mobile walk-up (+ real AI assets wired in)
 - [ ] 06 — Cotton scenes + Why DZ
 - [ ] 07 — Make your outfit
 - [ ] 08 — Hanger rail + shop page
@@ -73,6 +73,18 @@
 - Reduced motion: no pin, the still final lineup. `photoPath()` added to products.ts (Fawn Linen Club Polo → `linen-club-polo-2.jpg`), `publicJson()` to `lib/assets.ts`.
 - Checked at 1440×900 and 390×844 (headless Chrome), no console errors. Screens: `_refs/screens/p04-*.png`.
 
+## 05 — Real AI assets + lineup hover + mobile walk-up (done, 2026-12-09)
+- **Optimised**: 19 `.jpg` files in `walkup/`, `models/`, `turntable/` were PNG / lossless WebP (1–2.4 MB). Now real progressive JPEG q92, same names, native 1671/1672×941 (32 MB → 2.7 MB). Originals in `_refs/originals/`.
+- **Looks** (`products.ts`, client-approved): 1 Rugby Polo + Authentic Jogger · 2 Osseous Tee + Revolutionary Jogger · 3 Linen Club Polo (Sea Green) + Authentic Jogger · 4 Crest Polo (Royal Navy) + Revolutionary Jogger · 5 Linen Club Polo (Fawn) + Heavy Jogger. Placeholder figure colours updated to match.
+- **`scripts/frames.mjs`** (prebuild): every clip is cropped to the centre 95% (1216×684), which removes the Veo watermark. Desktop: 72 frames, ~14 KB each (~1.4 MB a clip). Mobile: 36 frames of the centre 44% window (534×684), so he stays large on 390. Posters come from `model-N-end.jpg` with the same crop (`model-N/poster.webp`, `m/poster.webp`). Model 1 uses only 0–3.6s, then the scene crossfades into his end still. The still starts at the transform that matches the 3.6s frame (template-matched: scale 1.23) and eases back to its own framing, like the camera settling. Clips 2–5: last frame = end still (checked). Skip check = size stamp in `frames.json`, so Vercel won't re-extract the committed frames.
+- **`scripts/prep.py`** (one-off, Python: `opencv-python`, `rembg[cpu]`; outputs committed): (1) `walkup/lineup-matte.webp` people matte + the column gaps between models. (2) `turntable/heritage-rugby-polo/frame_001..072.webp` (+ `m/`) **evenly by angle**: the shirt width per frame is inverted (ellipse model) into an angle per quarter turn, so the long front/back pauses don't eat frames. (3) `turntable/osseous-tee/front.webp` + `back.webp`: rembg cut-outs, floor reflection cut at the soles, back registered to the front (height, feet, centre), back colour-matched to the front on the cotton (Lab mean/std). The print is only resampled. Writes `turntable/turntable.json`.
+- **Walk-up**: real frames for all 5. Posters load first, then frames load progressively (2.5 screens ahead). Low-end phones (`lowEnd()`) get posters only, with a slow push-in. Mobile frames fill 78% of the height under the HUD; the studio's top and bottom rows are stretched to fill (spotlight beam up, glossy floor down). On mobile the look number sits above the bottom card.
+- **Lineup**: the real `lineup.jpg` is drawn as a "plate", rebuilt on resize. The photo has feathered sides, the studio is extended from its own edge colours (black above, so "RECORD 03 · AVAILABLE NOW" fits over the heads), and the glossy floor is stretched below. Sized so all five always fit the width.
+- **Hover (desktop)**: `walkup/Lineup.tsx`. Hit area per model (link → top's product page). Hovering gives him a warm cone of light + floor pool, and the others dim to 30%. The dim uses the matte, so it is exact to the silhouettes. Dots on his top and bottom, then elbow lines draw out to burgundy cards (product photo, name, colour · GSM, price, **Add +**). Card → product page. Add → bag (size M until the size picker exists).
+- **Touch** (mobile or no fine pointer): tap a model → spotlight + dots + glass bottom sheet with both pieces, Add each, full-look total + **Add look**. Tap again or ✕ to close. Hit areas are buttons on touch, because PageTransition's capture listener would otherwise navigate.
+- **Turntable** (`src/components/product/Turntable.tsx`, for prompt 09, previewed in `/lab` with a scrub slider): `frames` mode draws the 72 rugby frames. `sides` mode turns the two Osseous photos in a WebGL shader. Each row of the silhouette is an ellipse; the front half samples the front photo and the back half the back photo (mirrored), blended at the seams. Lit as it turns (facing away is darker, warm rim light), with contact shadow + floor reflection. It dwells on front/back and passes quickly through the sides with a short motion blur, because no photo shows the side. Drag + inertia, idle spin (off for reduced motion); pass `angle` to drive it from scroll.
+- Checked at 1440×900 and 390×844 (headless Chrome): no console errors. Screens: `_refs/screens/p05-*.png`.
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -87,17 +99,17 @@
 - Search icon is a placeholder (no search yet). Bag icon has no drawer yet (prompt 10).
 - `cacheComponents` is on: route segment configs like `dynamicParams` are not allowed; use `generateStaticParams` + Suspense instead.
 - `drop` values in products.ts (approved): walk-up pieces = `RECORD 03`, the rest = `SS '26`. Change if the client says otherwise.
-- Walk-up looks (approved): 1 Rugby Polo + Authentic Jogger · 2 Robotic Angel + Revolutionary Jogger (Sand Beige) · 3 Osseous + Heavy Jogger · 4 Linen Club Polo (Fawn) + DZ Leisure Pants · 5 Crest Polo (Royal Navy) + Heavy Jogger (Grey Melange).
-
-- Walk-up hover, hotspots and line cards per model are prompt 05 (slot x positions come from `layout()` in `walkup/scene.ts`).
-- Walk-up clips are expected 16:9 like `walkup/model-1-start.jpg` (model centred). On 390 portrait the frames are cover-cropped to the centre; keep the model centred in every clip.
-- `public/assets/models/model-1.jpg` (character sheet), `walkup/model-1-start.jpg` + `model-1-end.jpg` (first/last frames for the clip) were added by the client during prompt 04. Not shown on the site; only `model-N.mp4` is picked up. The drawn studio matches these frames (burgundy wall, top spotlight, reflective floor).
+- Walk-up looks: see prompt 05 (replaced the prompt-02 set).
+- New walk-up clips: 16:9, model centred, then `npm run frames`. A clip that overshoots like model 1 gets `until` + `settle` in `CLIPS` (frames.mjs). If `lineup.jpg` changes, re-run `python scripts/prep.py` (matte + gaps → `LINEUP.gaps` in `walkup/scene.ts`; model centres/hotspot heights are in `LINEUP` too).
+- Osseous 3D turn is built from two photos: front/back look great, but the side view is approximated (no photo shows it). A real turn clip would be better; drop `turntable/osseous-tee.mp4` and add it to `prep.py`.
+- `/lab` turntable at 1440 in headless Chrome renders in software (slow); real GPUs are fine. The loop checks its own rect each frame instead of an IntersectionObserver (which stalled there).
+- Hover cards' Add uses size M until prompt 09/10 adds size chips. Osseous card photo is the lifestyle shot.
 
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.
 - `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
-- `public/assets/walkup/model-1..5.mp4` (walk from the back of the burgundy studio to camera, then pose; 16:9, model centred, ~4–6s) and `walkup/lineup.jpg` (all five in one straight line). Just drop them in and run `npm run build` (or `npm run frames`).
+- 360° turn clips (or front + back stills) for the other products for the product page (09).
 - Studio product photos for `robotic-angel-tee`, `heavy-jogger`, `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
 - Hero cutout was made from a 1280×1600 photo; a higher-res original (2500px+) would look sharper on 4K screens.

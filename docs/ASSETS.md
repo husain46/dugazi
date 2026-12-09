@@ -102,14 +102,25 @@ Leather and denim: `i04` denim flat-lay, `i06 i07 i10 i15` denim pants, `i08` le
 - `i70`: "The Polo Edit" tile (same photo as `film/hero.jpg`).
 - `i71`: @dugazi_ profile. 47 posts, "Born on the court", "RECORD 02 – Live now", highlights RECORD 02 / Drop 01.
 
+## 2b. AI assets (added by the client, wired in prompt 05)
+All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at native size (1671/1672×941). Originals in `_refs/originals/` (git-ignored).
+| File | What it is | Used by |
+|---|---|---|
+| `walkup/model-1..5.mp4` | Veo walk-to-camera clips, 1280×720, 7.93s. "Veo" watermark bottom-right (cropped out by `scripts/frames.mjs`). Model 1 overshoots after 3.6s (only 0–3.6s used) | Walk-up frames (05) |
+| `walkup/model-N-start.jpg` / `-end.jpg` | First / last frame stills. `end` = poster, low-end fallback, model 1's final pose | Walk-up (05) |
+| `walkup/lineup.jpg` | Real lineup of the 5 looks. Matte: `walkup/lineup-matte.webp` (`scripts/prep.py`) | Lineup + hover (05) |
+| `turntable/heritage-rugby-polo.mp4` | Real 360° turn (long pauses front/back) → 72 frames even by angle | Product page turn (09) |
+| `turntable/turn-osseous.jpg` + `-back.jpg` | Osseous front + back → `turntable/osseous-tee/front|back.webp` cut-outs, registered + colour-matched | Product page turn in WebGL (09) |
+| `turntable/turn-rugby.jpg` | Front still of the rugby turn | Poster candidate (09) |
+| `models/model-1..5.jpg` | AI character sheets. **Reference only, not shown** | — |
+
 ## 3. Still missing
 - **Founder photo** `about/umang.jpg`: no photo is clearly Umang. Use the silhouette placeholder.
 - **Studio front shots** for every product (we only have backs for the polos/joggers) and **higher-res** files (all studio shots are 533×666).
 - Product photos for: `chest-stamp-tee`, `side-note-tee`, `gravitational-tee`, `loud-front-tee`, `robotic-angel-tee`, `heavy-jogger`, `dz-leisure-pants`. A studio shot for `osseous-tee`.
 - Prices/names for the 5 extra products if the client wants them on the site.
 - **Logo vector** (SVG/AI) — only a 156px avatar crop exists.
-- AI walk-up clips `walkup/model-1..5.mp4`, `walkup/lineup.jpg`, character stills `models/model-1..5.jpg`.
-- Turntables `turntable/<slug>.mp4`.
+- Turntables for the other products (`turntable/<slug>.mp4`, real 360° clip) or front + back stills like Osseous.
 - Films: `film/hero.mp4`, `film/drop-1..4.mp4`, `film/floating-tee.mp4`, `film/cotton-macro.jpg`.
 - `rail/rail.jpg`, `about/workshop.mp4`, `about/thread.mp4`.
 - Sound: `sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3`.
