@@ -8,7 +8,7 @@
 - [x] 04 — Walk-up lineup (desktop) (+ hero fixes)
 - [x] 05 — Lineup hover + mobile walk-up (+ real AI assets wired in)
 - [x] 06 — Cotton scenes + Why DZ
-- [ ] 07 — Make your outfit
+- [x] 07 — Make your outfit
 - [ ] 08 — Hanger rail + shop page
 - [ ] 09 — Product page
 - [ ] 10 — Bag
@@ -120,6 +120,18 @@ Order on `/`: walk-up → **Only cotton allowed** → **Polyester melt** → **W
 | 390 (DPR 2, touch) | 54.9 · 32.6 ms | 60 · 16.9 ms | 59.1 · 16.9 ms |
 Before the fixes, the melt start froze the page for 1.6 s (shader compile) and the scene starts for 0.3–0.55 s. A cold first visit (empty GPU shader cache) still shows 1–2 frames of ~0.6 s when the particle scene first starts; warm runs ~0.1 s. The final runs were capped by machine load (a blank page only reached 40 fps; all scenes sat at that ceiling, 43 fps), so the table is from the clean runs just before.
 
+## 07 — Make your outfit (done, 2026-12-10)
+`home/outfit/MakeOutfit.tsx` + `Dice.tsx`, on `/` right after Why DZ. Burgundy sheet (rounded top over the cream), grain.
+- **Pieces**: only the 8 with real photos = the pieces of the 5 looks (`lookPieces` in products.ts: 5 tops, 3 bottoms). Names, colours, prices from products.ts. `page.tsx` drops any piece/look whose cut-out file is missing.
+- **Cut-outs** (`python scripts/prep.py outfit`, committed in `public/assets/outfit/`): `look-1..5.webp` = full-body models from `walkup/model-N-end.jpg` (floor reflection + studio gaps removed; the contact-row cut is now relative to the shoe brightness, which fixed look 4). Garments from `products/*.jpg` (rust backdrop keyed out between the legs of dark garments). **Osseous** is a lifestyle photo, so the tee is segmented out of it with rembg's cloth model (`u2net_cloth_seg`, upper-body class, print holes filled). `cotton()` now shares `figure()`; `cotton/model.webp` was not re-run.
+- **Desktop**: glass picker (search, All/Tops/Bottoms chips, piece count, scrollable 2-col grid with edge fades, `data-lenis-prevent`), SVG dice (spin + tumbling pips, picks a new random pair). Tiles: cut-out on a darker burgundy square, name, colour, ₹ price; selected = cream outline + check.
+- **Stage**: one warm spotlight, floor pool, vignette, giant faint look number (or MIX). If the pair is a shot look → the real model (crossfade + slight scale, direction-aware from the arrows), contact shadow + floor reflection, "LOOK 0N · Shot on model." Otherwise → **flat-lay**: top cut-out over the bottom's waistband, slight opposite rotations, soft drop shadows, "FLAT-LAY · Your pairing. Not shot yet." Picking a tile = GSAP **Flip** from the tile photo onto the stage while the old piece slides out; dice/arrows slide pieces in. Rapid clicking tested: always ends on exactly the chosen pair.
+- Hotspots on top + bottom → `LineCard` (name, ₹, colour). Rotate arrows at the feet cycle the 5 real looks.
+- **Bar**: top + bottom name/price, TOTAL ticker (GSAP, en-IN ₹), **Add full look** → both pieces (size M) fly to the header bag on a curve (`src/lib/flyToBag.ts`, `[data-bag]` on the header bag button), bag bounces, existing bag sound, cream "Full look added · size M" toast.
+- **Mobile**: stage (dice in its corner) → swipe row of Tops → row of Bottoms (snap, next tile peeks) → sticky opaque total bar. Line cards placed to stay inside 390.
+- Perf/rules: `next/image` with fixed sizes (lazy), transforms/opacity only, the hotspot pulse pauses off-screen (`.outfit[data-off]`), reduced motion = instant swaps, no ticker, no flight.
+- Checked (prod + dev, headless Chrome) at 1440, 1920, 390, + reduced motion: no console errors, bag goes 0 → 2. Screens: `_refs/screens/p07/` (`a-look1`, `b-flatlay`, `b2-flip-mid`, `c-card`, `d-arrow`, `e-dice`, `f-flying`, `g-added`, mobile `h-rows`, `rm-*`). Script: `_refs/audit-tools/p07.mjs`.
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -146,6 +158,8 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 
 - Cotton scene: the first activation on a cold browser can hitch ~0.6 s (ANGLE shader compile + context). Revisit in prompt 14 (e.g. start it a little earlier, or a smaller first frame).
 - Hero lens still uses a `sin()` hash; if seams ever show inside the lens, switch it to the integer hash used in `melt.ts`.
+- Outfit flat-lay uses **back views** (that's what the studio shots show) and the Heavy Jogger cut-out has a straight cropped waistband (temporary photo). The Osseous tee is cut from the lifestyle photo, so its left sleeve edge is straight where the arm was. Front studio shots will fix all three: drop them in `products/` and re-run `python scripts/prep.py outfit`.
+- Look models on the outfit stage are ~880px tall (that's the whole person in the 941px AI still), so a little soft on 2× screens at 1920. Higher-res end stills would fix it.
 - `textures.ts` (knit + noise) is the place for any future procedural cloth (prompt 07 melt/gradient, 09 product weave).
 
 ## Assets still needed
@@ -154,6 +168,7 @@ See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
 - 360° turn clips (or front + back stills) for the other products for the product page (09).
+- Front studio shots of the 8 outfit pieces (the outfit builder shows back views) + a garment-only Osseous shot.
 - Studio product photos for `robotic-angel-tee`, `heavy-jogger` (temporary crop in place), `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
 - Cotton scene: a higher-res full-body studio photo of the Rugby Polo look would give a sharper start frame (`cotton/model.webp` is 314×885, cut from the AI end frame). Re-run `python scripts/prep.py cotton` after replacing the source.
 - Hero cutout was made from a 1280×1600 photo; a higher-res original (2500px+) would look sharper on 4K screens.

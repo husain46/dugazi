@@ -11,7 +11,8 @@
                                     only resampled + colour-corrected, never redrawn. Turntable.tsx turns them in 3D.
 4. walkup/model-1-end.jpg      → cotton/model.webp: full-body cut-out of the Rugby Polo model (the hero cut-out is waist-up),
                                     floor reflection cut, cropped to the person. Sampled into particles by the cotton scene.
-Writes turntable/turntable.json.   Run one step only: python scripts/prep.py cotton
+5. walkup/model-N-end.jpg + products/*.jpg → outfit/look-N.webp + outfit/<photo>.webp (make your outfit).
+Writes turntable/turntable.json.   Run one step only: python scripts/prep.py cotton | outfit
 """
 import json
 import os
@@ -180,36 +181,88 @@ def osseous():
 
 
 # ---------- 4. cotton scene: full-body cut-out ----------
-def cotton():
-    print("cotton cut-out")
-    img = cutout(p("walkup", "model-1-end.jpg"))
+def trim(img, pad=8):
+    x0, y0, x1, y1 = bbox(img[..., 3])
+    img = img[max(0, y0 - pad) : y1 + pad, max(0, x0 - pad) : x1 + pad].copy()
+    img[..., :3][img[..., 3] == 0] = 0
+    return img
+
+
+def figure(src):
+    """Full-body cut-out of a walk-up end still: floor reflection and studio gaps removed, cropped to the person."""
+    img = cutout(src)
     a, v = img[..., 3], img[..., :3].max(2)
     # white shoes, then the dark contact row under the soles: cut there (below it is the floor reflection)
     ys = np.where(a.max(1) > 128)[0]
-    shoes = False
-    for y in range(int(ys.max() - 0.2 * (ys.max() - ys.min())), ys.max() + 1):
-        m = a[y] > 128
-        mean = v[y][m].mean() if m.any() else 0
-        shoes |= mean > 150
-        if shoes and mean < 80:
-            a[y:] = 0
-            break
+    shoes, peak, cut = False, 0, None
+    rows = range(int(ys.max() - 0.2 * (ys.max() - ys.min())), ys.max() + 1)
+    mean = lambda y: v[y][a[y] > 128].mean() if (a[y] > 128).any() else 0
+    for y in rows:
+        shoes |= mean(y) > 150  # white shoes
+        if shoes:
+            peak = max(peak, mean(y))
+            if mean(y) < max(80, 0.65 * peak):  # the dark contact row; walk down to its darkest line
+                while y + 1 <= ys.max() and mean(y + 1) < mean(y):
+                    y += 1
+                cut = y
+                break
+    if cut:
+        a[cut:] = 0
     # studio red showing through gaps (arm/torso, between the legs): strong red, almost no green/blue
     b, g, r = (img[..., k].astype(int) for k in range(3))
     a[(r > 60) & (g < 45) & (b < 55) & (r > 2.2 * g)] = 0
     img[..., 3] = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    x0, y0, x1, y1 = bbox(img[..., 3])
-    pad = 6
-    img = img[max(0, y0 - pad) : y1 + pad, max(0, x0 - pad) : x1 + pad].copy()
-    img[..., :3][img[..., 3] == 0] = 0
-    save_webp(p("cotton", "model.webp"), img, 90)
+    return trim(img, 6)
+
+
+def cotton():
+    print("cotton cut-out")
+    save_webp(p("cotton", "model.webp"), figure(p("walkup", "model-1-end.jpg")), 90)
+
+
+# ---------- 5. make your outfit: look models + garment cut-outs ----------
+GARMENTS = ["heritage-rugby-polo", "linen-club-polo", "linen-club-polo-2", "crest-polo",
+            "authentic-jogger", "revolutionary-jogger", "heavy-jogger"]
+
+
+def outfit():
+    """walkup/model-N-end.jpg → outfit/look-N.webp (the real look on the stage);
+    products/<file>.jpg → outfit/<file>.webp garment cut-outs for the flat-lay. The Osseous photo is a lifestyle
+    shot (a man at the court), so its tee is segmented out of the photo with the cloth model (upper-body class only)."""
+    print("outfit")
+    for n in range(1, 6):
+        save_webp(p("outfit", f"look-{n}.webp"), figure(p("walkup", f"model-{n}-end.jpg")), 88)
+    for name in GARMENTS:
+        img = cutout(p("products", f"{name}.jpg"))
+        # dark garments: the warm rust backdrop showing through gaps (between the legs) is keyed out
+        lab = cv2.cvtColor(img[..., :3], cv2.COLOR_BGR2LAB).astype(int)
+        if np.median(lab[..., 0][img[..., 3] > 240]) < 80:
+            img[..., 3][(lab[..., 1] > 136) & (lab[..., 2] > 136)] = 0
+            img[..., 3] = cv2.morphologyEx(img[..., 3], cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        save_webp(p("outfit", f"{name}.webp"), trim(img), 88)
+    bgr = cv2.imread(p("products", "osseous-tee.jpg"))
+    cloth = new_session("u2net_cloth_seg")
+    rgba = np.array(remove(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), session=cloth, post_process_mask=True))
+    h = bgr.shape[0]
+    a = rgba[:h, :, 3]  # cloth_seg stacks upper / lower / full masks vertically: the first is the top
+    a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats((a > 128).astype(np.uint8))
+    keep = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    a[lab != keep] = 0
+    # the dark back print is not "cloth" to the model: fill the holes inside the tee
+    solid = (a > 128).astype(np.uint8)
+    flood = solid.copy()
+    cv2.floodFill(flood, np.zeros((h + 2, bgr.shape[1] + 2), np.uint8), (0, 0), 1)
+    a[(flood == 0)] = 255
+    save_webp(p("outfit", "osseous-tee.webp"), trim(np.dstack([bgr, a])), 88)
 
 
 if __name__ == "__main__":
     import sys
 
-    if sys.argv[1:] == ["cotton"]:
-        cotton()
+    steps = {"cotton": cotton, "outfit": outfit}
+    if sys.argv[1:2] and sys.argv[1] in steps:
+        steps[sys.argv[1]]()
         sys.exit()
     cotton()
     lineup()

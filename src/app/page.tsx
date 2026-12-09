@@ -4,7 +4,8 @@ import OnlyCotton from "@/components/home/cotton/OnlyCotton";
 import PolyesterMelt from "@/components/home/melt/PolyesterMelt";
 import Walkup, { type WalkupMedia } from "@/components/home/walkup/Walkup";
 import WhyDugazi from "@/components/home/why/WhyDugazi";
-import { looks, photoPath } from "@/data/products";
+import MakeOutfit from "@/components/home/outfit/MakeOutfit";
+import { cutoutPath, lookPieces, looks, photoPath } from "@/data/products";
 import { asset, publicJson } from "@/lib/assets";
 
 export default function Home() {
@@ -25,6 +26,10 @@ export default function Home() {
       <OnlyCotton model={asset("/assets/cotton/model.webp") ?? "/assets/walkup/model-1-end.jpg"} />
       <PolyesterMelt />
       <WhyDugazi />
+      <MakeOutfit
+        pieces={lookPieces.filter((p) => asset(cutoutPath(p)))}
+        models={looks.filter((l) => asset(`/assets/outfit/look-${l.model}.webp`)).map((l) => l.model)}
+      />
     </main>
   );
 }

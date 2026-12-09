@@ -47,3 +47,15 @@ export const photoPath = ({ slug, colour }: LookItem) =>
   `/assets/products/${slug}${slug === "linen-club-polo" && colour === "Fawn" ? "-2" : ""}.jpg`;
 
 export const formatPrice = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+/** Cut-out (transparent webp) of a product photo, made by `python scripts/prep.py outfit`. */
+export const cutoutPath = (item: LookItem) => photoPath(item).replace("/products/", "/outfit/").replace(/\.jpg$/, ".webp");
+
+export type Piece = LookItem & { kind: "top" | "bottom" };
+
+/** The pieces worn in the 5 looks: the only ones with real photos (5 tops, 3 bottoms). */
+export const lookPieces: Piece[] = (["top", "bottom"] as const).flatMap((kind) =>
+  looks
+    .map((l) => ({ ...l[kind], kind }))
+    .filter((p, i, all) => all.findIndex((q) => q.slug === p.slug && q.colour === p.colour) === i),
+);

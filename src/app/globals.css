@@ -186,3 +186,19 @@ html:not(.intro-seen) { overflow: hidden; }
   box-shadow: 0 0 0 5px rgb(255 243 214 / 0.95), 0 6px 18px rgb(75 10 20 / 0.35);
 }
 .gsm-range:focus-visible { outline: 2px solid #800020; outline-offset: 6px; border-radius: 4px; }
+
+/* Make your outfit */
+.outfit[data-off] * { animation-play-state: paused !important; }
+.outfit-in { animation: outfit-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes outfit-in {
+  from { opacity: 0; translate: 0 8px; }
+}
+.outfit-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(189 164 119 / 0.6) rgb(75 10 20 / 0.5);
+  mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 28px), transparent);
+  padding-top: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .outfit-in { animation: none; }
+}

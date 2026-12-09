@@ -113,7 +113,7 @@ export default function Header() {
                 <path d="m15.5 15.5 5 5" />
               </svg>
             </button>
-            <button type="button" aria-label={`Bag, ${count} items`} className="relative grid size-11 place-items-center rounded-full transition-colors hover:bg-current/10">
+            <button type="button" data-bag aria-label={`Bag, ${count} items`} className="relative grid size-11 place-items-center rounded-full transition-colors hover:bg-current/10">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
                 <path d="M5 8h14l-1 12H6z" />
                 <path d="M9 8V6.5a3 3 0 0 1 6 0V8" strokeLinecap="round" />
