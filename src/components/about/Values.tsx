@@ -34,21 +34,30 @@ export default function Values() {
   const root = useRef<HTMLElement>(null);
   useEffect(() => near(root.current, () => {
     if (reducedMotion()) return;
-    const ctx = gsap.context(() => {
-      gsap.from("[data-card]", { y: 50, autoAlpha: 0, duration: 1.1, stagger: 0.07, ease: "expo.out", scrollTrigger: { trigger: "[data-cards]", start: "top 85%", once: true } });
-    }, root);
-    return () => ctx.revert();
+    const mm = gsap.matchMedia(root);
+    // desktop: cards rise in. Phone/tablet: fade only, so nothing slides under the panel's rounded bottom edge
+    mm.add({ lg: "(min-width: 1024px)", sm: "(max-width: 1023px)" }, (c) => {
+      gsap.from("[data-card]", {
+        y: c.conditions!.lg ? 50 : 0,
+        autoAlpha: 0,
+        duration: c.conditions!.lg ? 1.1 : 0.8,
+        stagger: 0.07,
+        ease: "expo.out",
+        scrollTrigger: { trigger: "[data-cards]", start: "top 85%", once: true },
+      });
+    });
+    return () => mm.revert();
   }), []);
 
   return (
-    <section ref={root} data-theme="light" aria-labelledby="values-title" className="relative bg-cream-2 pb-24 pt-[clamp(72px,10vw,140px)] text-wine md:pb-32">
+    <section ref={root} data-theme="light" aria-labelledby="values-title" className="relative bg-cream-2 pb-14 pt-[clamp(72px,10vw,140px)] text-wine md:pb-20 lg:pb-32">
       <div className="mx-auto max-w-[1400px] px-5 md:px-10">
         <SectionHeading eyebrow="06 — What we stand for" className="text-burgundy">
           <span id="values-title">Only cotton allowed</span>
         </SectionHeading>
         <div
           data-cards
-          className="relative mt-10 overflow-hidden rounded-[22px] bg-wine p-3 md:mt-14 md:rounded-[28px] md:p-8"
+          className="relative mt-10 rounded-[22px] bg-wine px-3 py-8 md:mt-14 md:rounded-[28px] md:p-8 lg:overflow-hidden"
           style={{
             backgroundImage:
               "radial-gradient(60% 80% at 12% 20%, #800020 0%, transparent 60%), radial-gradient(40% 60% at 70% 90%, rgb(189 164 119 / 0.45) 0%, transparent 70%), radial-gradient(45% 70% at 92% 10%, rgb(255 243 214 / 0.22) 0%, transparent 65%), radial-gradient(50% 60% at 40% 60%, #800020 0%, transparent 70%)",

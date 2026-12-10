@@ -325,6 +325,11 @@ SEO 100 and best practices 96–100 everywhere; accessibility 100 on all pages b
 | Queue (`queue2/`) | 390: tap, swipe, dots, card under stage; 1440: hover steps forward, click opens card |
 | Lighthouse mobile (local, this PC) | home 64, shop 57, product 58; a11y 96–100, SEO 100. **Below the 80 target.** This PC benchmarks ~950 (slow), so simulated TBT is inflated (main thread 7 s: GSAP/Three init + hydration). Run PageSpeed Insights on the Vercel URL for the real number. |
 
+## Fix: About values cards clipped on mobile (done, 2026-12-11)
+- `src/components/about/Values.tsx`: the cards' 50px rise-in played inside an `overflow-hidden` panel, so on phones card 05 ("No fast fashion") was cut by the rounded bottom edge mid-animation. Below 1024px (gsap.matchMedia) the cards now fade in only (no slide), and the panel no longer clips (`lg:overflow-hidden` only).
+- Panel padding on phones is 32px top and bottom (`py-8`), so card 05 sits fully inside. The cream gap under the section is smaller below desktop (`pb-14` → `md:pb-20`, then `lg:pb-32` as before).
+- Checked at 360 / 390 / 412 / 768: all 5 cards are fully inside the panel with 32px below card 05. 1440 is unchanged.
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
