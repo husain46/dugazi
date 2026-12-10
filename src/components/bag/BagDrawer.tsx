@@ -34,6 +34,7 @@ export default function BagDrawer({ catalog }: { catalog: RailItem[] }) {
   const root = useRef<HTMLElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const flip = useRef<Flip.FlipState | null>(null);
+  const undoId = useRef(0);
   const pathname = usePathname();
   if (open && !mounted) setMounted(true);
   useDialog(root, open, close);
@@ -57,7 +58,7 @@ export default function BagDrawer({ catalog }: { catalog: RailItem[] }) {
   const removeAt = (i: number) => {
     if (list.current && !reducedMotion()) flip.current = Flip.getState(list.current.querySelectorAll("[data-row]"));
     const item = useBag.getState().remove(i);
-    if (item) setUndo({ item, at: i, id: Date.now() });
+    if (item) setUndo({ item, at: i, id: ++undoId.current });
   };
 
   // complete the look: the other piece of a walk-up look that's in the bag, in the same size
