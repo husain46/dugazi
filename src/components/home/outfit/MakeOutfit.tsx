@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { gsap } from "gsap";
 import { Flip } from "gsap/Flip";
 import Grain from "@/components/Grain";
@@ -556,7 +557,9 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
                   <dd className="flex min-w-0 items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] md:mt-1 md:text-[14px]">
                     {p ? (
                       <>
-                        <span className="truncate">{productOf(p).name}</span>
+                        <Link href={`/product/${p.slug}`} data-cursor="View" className="truncate underline decoration-cream/0 underline-offset-4 transition-[text-decoration-color] hover:decoration-cream/60">
+                          {productOf(p).name}
+                        </Link>
                         <span className="shrink-0 font-mono text-[11px] font-normal normal-case tracking-normal text-cream/60 md:text-[12px]">{formatPrice(productOf(p).price)}</span>
                       </>
                     ) : (

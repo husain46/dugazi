@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import Placeholder from "@/components/Placeholder";
-import { formatPrice, getProduct, products } from "@/data/products";
+import BuyView from "@/components/product/BuyView";
+import Details from "@/components/product/Details";
+import Stage from "@/components/product/Stage";
+import { getProduct, products } from "@/data/products";
+import { productView } from "@/lib/product";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -16,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
 // params are read inside Suspense, so navigation can show the shell instantly (Next "instant-shell-url-data")
 export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
   return (
-    <Suspense fallback={<Placeholder title="DUGAZI" />}>
+    <Suspense fallback={<main className="h-svh bg-nero" />}>
       <Product params={params} />
     </Suspense>
   );
@@ -24,7 +27,13 @@ export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
 
 async function Product({ params }: { params: PageProps<"/product/[slug]">["params"] }) {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = await productView(slug);
   if (!p) notFound();
-  return <Placeholder title={p.name} sub={`${formatPrice(p.price)} · ${p.gsm} GSM · 100% cotton`} />;
+  return (
+    <main className="bg-nero">
+      <Stage p={p} />
+      <BuyView p={p} />
+      <Details p={p} />
+    </main>
+  );
 }

@@ -21,9 +21,20 @@ export default function TheRail({ items }: { items: RailItem[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
+  const title = useRef<HTMLDivElement>(null);
   const { onHot, sway, block } = useRail(root, items);
 
-  /* desktop drag rail */
+  /* the ceiling track sits under the title block, so no wire crosses the heading */
+  useEffect(() => {
+    const sec = root.current!;
+    const t = title.current!;
+    const ro = new ResizeObserver(() => sec.style.setProperty("--ceil", `${Math.round(t.offsetTop + t.offsetHeight + 22)}px`));
+    ro.observe(t);
+    return () => ro.disconnect();
+  }, []);
+
+  /* desktop drag rail: whole pieces at rest (the column width is fitted so exactly N columns fill the view, so the
+     next piece starts past the edge); a throw glides on and settles on a column, so no piece is left cut */
   useEffect(() => {
     const st = stage.current!;
     const tr = track.current!;
@@ -31,7 +42,9 @@ export default function TheRail({ items }: { items: RailItem[] }) {
     let x = 0,
       vel = 0,
       min = 0,
-      max = 0;
+      max = 0,
+      col = 1,
+      target: number | null = null;
     let down = false,
       moved = false,
       sx = 0,
@@ -39,11 +52,17 @@ export default function TheRail({ items }: { items: RailItem[] }) {
       lastX = 0,
       lastT = 0;
     const still = reducedMotion();
+    const snap = (v: number) => Math.min(max, Math.max(min, max - Math.round((max - v) / col) * col));
     const measure = () => {
-      const over = tr.scrollWidth - st.clientWidth;
-      max = over > 0 ? 0 : -over / 2;
-      min = over > 0 ? -over : max;
-      x = Math.min(max, Math.max(min, x));
+      const pad = parseFloat(getComputedStyle(tr.firstElementChild!).paddingLeft) || 0;
+      const avail = st.clientWidth - 2 * pad;
+      const n = Math.max(1, Math.min(items.length, Math.round(avail / (st.clientHeight * 0.38))));
+      col = avail / n;
+      tr.style.setProperty("--col", `${col.toFixed(2)}px`);
+      const over = items.length * col + 2 * pad - st.clientWidth;
+      max = over > 0.5 ? 0 : -over / 2;
+      min = over > 0.5 ? -over : max;
+      x = snap(x);
       paint();
     };
     const paint = () => {
@@ -52,18 +71,15 @@ export default function TheRail({ items }: { items: RailItem[] }) {
     };
     const tick = (_: number, ms: number) => {
       const dt = Math.min(ms, 50) / 1000;
-      if (!down) {
-        x += vel * dt;
-        vel *= Math.exp(-dt * 3.2);
-        const edge = x > max ? max : x < min ? min : null;
-        if (edge !== null) {
-          x += (edge - x) * (1 - Math.exp(-dt * 10));
-          vel *= Math.exp(-dt * 10);
+      if (!down && target !== null) {
+        x += (target - x) * (1 - Math.exp(-dt * 5.5)); // eases out into the column
+        if (Math.abs(target - x) < 0.4) {
+          x = target;
+          target = null;
         }
-        if (Math.abs(vel) < 2 && edge === null) vel = 0;
       }
       paint();
-      if (!down && vel === 0 && x >= min - 0.5 && x <= max + 0.5) gsap.ticker.remove(tick);
+      if (!down && target === null) gsap.ticker.remove(tick);
     };
     const run = () => {
       gsap.ticker.remove(tick);
@@ -80,6 +96,7 @@ export default function TheRail({ items }: { items: RailItem[] }) {
       lastX = e.clientX;
       lastT = performance.now();
       vel = 0;
+      target = null;
       run();
     };
     const onMove = (e: PointerEvent) => {
@@ -106,16 +123,23 @@ export default function TheRail({ items }: { items: RailItem[] }) {
         setTimeout(() => (block.current = false), 0);
       }
       if (performance.now() - lastT > 90) vel = 0;
-      if (still) vel = 0;
       if (moved) sway.current?.push(Math.max(-60, Math.min(60, -vel * 0.02))); // pieces swing against the throw
+      target = snap(x + vel / 3.2); // where the throw would coast to, then the nearest whole column
+      if (still) x = target;
       run();
     };
+    let wheelEnd = 0;
     const onWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || min === max) return;
       e.preventDefault();
       x = Math.min(max + 40, Math.max(min - 40, x - e.deltaX));
-      vel = 0;
-      run();
+      target = null;
+      paint();
+      clearTimeout(wheelEnd);
+      wheelEnd = window.setTimeout(() => {
+        target = snap(x);
+        run();
+      }, 140);
     };
     st.addEventListener("pointerdown", onDown);
     st.addEventListener("pointermove", onMove);
@@ -127,6 +151,7 @@ export default function TheRail({ items }: { items: RailItem[] }) {
     ro.observe(tr);
     return () => {
       gsap.ticker.remove(tick);
+      clearTimeout(wheelEnd);
       ro.disconnect();
       st.removeEventListener("pointerdown", onDown);
       st.removeEventListener("pointermove", onMove);
@@ -134,7 +159,7 @@ export default function TheRail({ items }: { items: RailItem[] }) {
       st.removeEventListener("pointercancel", onUp);
       st.removeEventListener("wheel", onWheel);
     };
-  }, [sway, block]);
+  }, [sway, block, items.length]);
 
   return (
     <section
@@ -144,7 +169,7 @@ export default function TheRail({ items }: { items: RailItem[] }) {
       className="rail rail-wall relative z-[2] -mt-8 overflow-hidden rounded-t-[32px] text-cream [--S:clamp(640px,92svh,860px)] md:[--S:clamp(680px,100svh,1040px)]"
       style={
         {
-          "--hook-base": "calc(var(--S) * 0.36)",
+          "--hook-base": "max(calc(var(--ceil, 0px) + var(--S) * 0.07), calc(var(--S) * 0.36))",
           "--top-h": "calc(var(--S) * 0.28)",
           "--bottom-h": "calc(var(--S) * 0.37)",
           "--floor-y": "calc(var(--S) * 0.82)",
@@ -155,7 +180,10 @@ export default function TheRail({ items }: { items: RailItem[] }) {
       <div aria-hidden className="absolute inset-x-0 top-0 h-[10px] bg-gradient-to-b from-black/70 to-transparent" />
       <div aria-hidden className="rail-floor absolute inset-x-0 bottom-0 top-[var(--floor-y)]" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-6 px-5 pt-[clamp(96px,11vh,128px)] md:px-[6vw]">
+      {/* ceiling track (under the title): the wires and spots hang from it */}
+      <div aria-hidden className="rail-ceiling absolute inset-x-0 top-[var(--ceil,0px)] z-[1]" />
+
+      <div ref={title} className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-6 px-5 pt-[clamp(96px,11vh,128px)] md:px-[6vw]">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-cream/60">The rail · RECORD 03</p>
           <h2 id="rail-title" className="mt-2 font-display text-[clamp(52px,7vw,104px)] uppercase leading-[0.86]">
@@ -184,15 +212,15 @@ export default function TheRail({ items }: { items: RailItem[] }) {
         className="rail-stage relative h-[var(--S)] select-none overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] md:overflow-hidden md:[touch-action:pan-y] [&::-webkit-scrollbar]:hidden max-md:snap-x max-md:snap-mandatory"
       >
         {/* the drag moves this wrapper: a moved element restyles its direct children, so it has just one */}
-        <div ref={track} className="w-max will-change-transform">
-          <div className="flex w-max px-[8vw] md:px-[6vw]">
+        <div ref={track} className="w-max will-change-transform [--col:84vw] md:[--col:calc(var(--S)*0.34)]">
+          <div className="flex w-max px-[8vw] md:px-0">
             {items.map((it, i) => (
               <Piece
                 key={it.id}
                 item={it}
                 wire
                 onHot={onHot}
-                className="snap-center [--col:68vw] md:[--col:calc(var(--S)*0.34)]"
+                className="snap-center"
                 style={{ "--hook-y": `calc(var(--hook-base) + ${DROP[i % DROP.length]}px)` } as CSSProperties}
               />
             ))}

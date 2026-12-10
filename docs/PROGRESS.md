@@ -10,7 +10,7 @@
 - [x] 06 — Cotton scenes + Why DZ
 - [x] 07 — Make your outfit
 - [x] 08 — Outfit composites + fixes, hanger rail + shop page
-- [ ] 09 — Product page
+- [x] 09 — Rail fix + product page
 - [ ] 10 — Bag
 - [ ] 11 — Floating tee, drop film, seen on, DZ Circle, footer
 - [ ] 12 — About + Drop page
@@ -161,6 +161,41 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 
 - Checked at 1440, 1920, 390 (+ reduced motion): no console errors. Screens `_refs/screens/p08/` (`c02–c11` = all 10 composites on stage, `o7/o8` deselect, `o9` empty, `o10` mobile bar, `r0` rest, `r1/r2` hover, `r3` dragged, `390-r1-tap`, `s0–s4` shop incl. Polos, 280 GSM, mobile sort sheet). Scripts in `_refs/audit-tools/p08*.mjs`.
 
+## 09 — Rail fix + product page (done, 2026-12-10)
+**Part 0 — the rail (home + /shop + mobile cards).**
+- **Hanger inside the shirt.** `python scripts/fit.py` reads every top cut-out's alpha → `public/assets/outfit/fit.json`: neckline (collar top centre), left/right shoulder seams (body edge at the hem, top contour there), arm slope (mean of both sides), and the neck junction depth that keeps both arms under the shoulder contour. `lib/rail.ts` adds it to each top as `hang`. `Steel.tsx` builds the shirt arms from that slope; `Piece.tsx` sizes the hanger so the arm tips sit at 90% of the shoulder width and puts the shirt's neckline on the hanger's neck. The hanger is behind the garment: only the hook + neck show above the collar. The shirt hook is drawn 1.5× (the fitted hangers are smaller). Debug overlays: `python scripts/fit.py --debug D:/dz-tmp/fit`. Checked on all 5 tops (rugby, Sea Green, Fawn, navy Crest, Osseous).
+- **One unit.** Hook, hanger, garment and tag all sit inside the swing, pivoting on the hook contact. The hover ripple now leaves the top 3 strips still (middle strips ±0.6%, lower ±1.4%), so the collar never slides on the hanger.
+- **Sway.** One CSS rotate per piece from the hook: sine in-out, 1 / 1.25 / 1.5°, 5–7 s cycles, own phase. It runs and gets `will-change` only while that piece is on screen (`[data-vis]`, an IntersectionObserver per piece in `useRail`). Hover = one damped-spring WAAPI kick on the outer wrapper, which decays to 0 and adds onto the sway, so it settles back with no jump. No JS per frame at rest.
+- **Wires vs title.** A steel ceiling track now runs under the title block (its height is measured: `--ceil`), and wires + spots hang from it, so nothing crosses "THE RAIL".
+- **Edges.** Desktop columns are fitted so exactly N whole pieces fill the width (4 at 1440, 5 at 1920). A drag/throw coasts and then settles on a column (trackpad scroll too), so no piece rests cut by an edge. Phones: one piece per view (84vw columns, snap-center), neighbours fully off screen.
+- **/shop**: same fitted hangers; the tube wires are short so they no longer cross the rail above; the Shorts chip is hidden while no shorts exist (any empty category chip hides).
+
+**Part 1 — `/product/[slug]`.** `lib/product.ts` (server, cached) builds the page data from products.ts + files that exist. Components in `components/product/`: `Stage`, `BuyView`, `Details`, `Hanger`, engine `turn.ts` (`Turntable.tsx` is now just the /lab preview on top of it).
+- **Entry morph.** `PageTransition` sends every `/product/…` link through a View Transition: the tapped card (rail, shop, lineup, outfit-builder names, complete-the-look, buy-view cards) grows into the product stage (`dz-morph`). It waits for the stage's first picture (`dz:stage-ready`, max 0.7 s). Without the API: a GSAP panel grows from the card to full screen and fades off the new stage. Other links keep the curtain.
+- **Stage** (pinned: 560svh desktop / 330svh phones): nero + deep burgundy glow, floor. Figure placed under the header (head clear at all sizes). Name in Anton with a text scramble, price/GSM/colours in mono, 3 slash labels from real data (`100% COTTON / {GSM} GSM`, `RECORD 03 / SS '26` or `SS '26 / {fit} fit`, `PRESHRUNK / MADE IN INDIA`). Cream tag hangs from the rail's steel hook on a string: drops in with a damped swing, then breathes; a thin arrow draws to the garment. Rotate arrows + live angle at his feet.
+- **Turn modes**: Rugby = the 72 angle-spaced frames (now `ImageBitmap`s, figure placed by the per-frame boxes from the new `python scripts/prep.py turnbox`; the clip cuts the soles at the frame edge, so the bottom strip is mirrored as a glossy floor and the frame edges are feathered into the stage). Osseous = the WebGL two-photo turn (sharp redraw when scrolling stops). Other look pieces = a 3D card: front = the look model's cut-out, back = the real studio back shot on the steel hanger (label "Back · studio shot"; Revolutionary says "Side panel · studio shot"). Heavy Jogger has no back → a subtle ±18° turn + "Back view coming soon". No photo (6 products) = a flat cotton silhouette in the real colour on the steel hanger, gentle 3D sway, "Studio shot coming soon".
+- **Zoom boxes** pop out near key angles: chest, collar stitching, back / back print, fabric weave (tops); waistband, leg + side seam, back, weave (bottoms). Each is a crop of the current picture (frame, GL canvas or photo), sharpened (SVG convolve filter in the canvas), with a connector line, a dot on the body and a mono label; the weave box overlays a jersey-stitch texture. Phones show one at a time. None for the no-photo placeholder.
+- **Flood**: burgundy rises from the floor over the last 16% of the pin, straight into the buy view.
+- **Buy view**: model with dots on top + bottom → burgundy glass line-cards (name, colour, ₹, Add). Glass panel: name, ₹, real colour swatches only (a colour without a photo says "photo coming soon"; picking a colour with its own model swaps the model, e.g. Linen Fawn ↔ Sea Green), size chips S–XXL (none picked), Size guide drawer (sample measurements, clearly labelled, regular/oversized/bottom tables), quantity, ADD TO BAG (dimmed until a size is picked; pressing early shakes the chips + "Pick a size"), ADD FULL LOOK (this model's top + bottom), BUY NOW, "In this look" tiles. All adds use the fly-to-bag + bag sound. Bag store takes a quantity now.
+- **Below**: Complete the look (the model's other piece first, then pieces with photos), Fabric & care (cream, light header), Reviews: "Reviews connect from Shopify", nothing invented.
+- **Phones**: shorter pin, name at the top, tag under it, one zoom box at a time, buy view = model + cards, then a sticky "Add to bag · ₹" bar → bottom sheet with the panel.
+- **Perf/rules**: only this product's frames load (coarse → fine), released on leave (`ImageBitmap.close()`, GL context lost, canvas removed). DPR caps 2 / 1.5 (GL 1.5 / 1.25). Scroll writes only transforms/opacity; the canvas redraws only when the frame changes; zoom canvases only while showing and when their picture changed. One WebGL context at most (Osseous only). Reduced motion: no pin, static front + tag, then the buy view.
+- Checked (dev + prod, headless Chrome) at 1440, 1920, 390 + reduced motion: no console errors on all 13 product pages, /shop, /, /lab. Screens: `_refs/screens/p09/` (`before-*` / `after-*` rail at 3 widths, `after-rail-midswing-closeup`, `after-{w}-heritage-a…j` = entry, zooms, back, flood, buy, pick-a-size, size picked / sheet, below; `osseous-*`, `linen-*`, `heavy-*`, `chest-*`, `morph-*`, `rm-*`, `lab-turn`). Scripts: `_refs/audit-tools/p09.mjs`, `p09-fps.mjs`, `p09-check.mjs`, `vtcheck.mjs`.
+
+**FPS** (production build, headless Chrome, Intel HD 620; ×4 = CPU throttled 4×, the mid-range Android proxy):
+
+| | rest | hover | drag / swipe |
+|---|---|---|---|
+| Rail 1440 ×1 | 60 | 56–57 | 60 |
+| Rail 1440 ×4 | 60 | 18–22 | 34–36 |
+| Rail 390 ×1 / ×4 | 60 / 60 | — | 60 / 60 |
+
+| Product turn (scroll scrub) | 1440 ×1 | 1440 ×4 | 390 ×1 | 390 ×4 |
+|---|---|---|---|---|
+| Heritage Rugby Polo (frames) | 54–56 | 46 | 60 | 59 |
+| Osseous Tee (WebGL) | 60 | 50 | 60 | 60 |
+| Linen Club Polo (3D card) | 59 | 52 | 60 | 58 |
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -196,12 +231,23 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 - Shop: the **Shorts** filter is always empty (no shorts in products.ts; `extra-cream-shorts.jpg` has no price). 7 products show "Coming to the rail" cards until their photos arrive.
 - Composites are made from 941px-tall AI stills (same softness as the looks). Rerun `python scripts/outfits.py` if the end frames change.
 
+- Rail desktop **hover/drag at 4× CPU** measured 18–22 / 34–36 fps today vs 26 / 41 in prompt 08's table. Rest is 60 everywhere and phones hold 60. Ruled out: `var()` in keyframes (replaced by fixed keyframe sets, no change). Could not build the prompt-08 commit side by side to compare on today's machine (Turbopack refuses a junctioned node_modules; stopped after 2 tries), so part of the gap may be machine load. Still the known page-wide hover cost from prompt 08; revisit in prompt 14.
+- New tops need `python scripts/fit.py` after `prep.py outfit` (fit.json); without an entry a top uses a generic fit.
+- Product page: the Rugby frames are 684px tall, so the figure is upscaled ~1.1× at 1440×900 and the zoom crops are a little soft even with the sharpen; a higher-res turntable clip would fix it. The frame's studio is feathered into the stage, but a faint lighter rectangle behind him can show on wide screens.
+- Product 3D card turn (Linen, Crest, joggers) is a flat card: the back face is the studio back shot on a hanger, not the model's back. Real turntable clips (`turntable/<slug>.mp4` + `prep.py` + `turnbox`) or front/back model stills (like Osseous) replace it.
+- No-photo products show a flat silhouette placeholder in the real colour (Cinnamon, Moon White, Off White, Black, Navy…). Swatch colours are approximations by name (`SWATCH` in `lib/product.ts`); check them against the real fabric.
+- Size guide numbers are **sample measurements** (labelled as such). Replace with DUGAZI's chart.
+- Buy now adds to the bag and says checkout runs on Shopify; the drawer/checkout screen is prompt 10.
+- The view-transition morph needs Chrome/Edge/Safari 18+; Firefox gets the GSAP panel fallback. A very slow first load (>2.4 s) skips the morph and just navigates.
+
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.
 - `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).
-- 360° turn clips (or front + back stills) for the other products for the product page (09).
+- 360° turn clips (or front + back model stills like Osseous) for Linen Club Polo (both colours), Crest Polo, the 3 joggers, so they turn like the Rugby Polo instead of the 3D card. Higher-res (1080p+) turntable for the Rugby Polo (sharper zoom boxes).
+- DUGAZI's real size chart (the size guide shows sample measurements).
+- Studio photos for the 6 products with none (chest-stamp, side-note, gravitational, loud-front, robotic-angel tees, DZ leisure pants): the product page shows a colour silhouette until then.
 - Front studio shots of the 8 outfit pieces (also used on the rail + shop hangers) (the outfit builder shows back views) + a garment-only Osseous shot.
 - Studio product photos for `robotic-angel-tee`, `heavy-jogger` (temporary crop in place), `dz-leisure-pants`, `osseous-tee` (look cards show colour swatches until then).
 - Cotton scene: a higher-res full-body studio photo of the Rugby Polo look would give a sharper start frame (`cotton/model.webp` is 314×885, cut from the AI end frame). Re-run `python scripts/prep.py cotton` after replacing the source.

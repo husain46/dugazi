@@ -118,6 +118,8 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 | `outfit/<photo>.webp` | Garment cut-outs of the 8 look pieces from `products/*.jpg`; Osseous tee segmented out of the lifestyle photo (cloth model) | Outfit tiles + flat-lay + fly-to-bag (07) |
 | `outfits/m{N}-{bottom}.jpg` + `.webp` | 10 outfit composites (model N's end frame wearing another look's joggers), made by `scripts/outfits.py` (segmentation + warp, no AI generation). `.webp` = cut-out for the stage | Make your outfit, "Shot on model" (08) |
 | `rail/concrete.jpg` | Seamless dark-wine concrete texture, 512px, made by `scripts/concrete.py` | Rail + shop wall (08) |
+| `outfit/fit.json` | Hanger fit per top cut-out (neckline, shoulder seams, arm slope, neck depth), made by `python scripts/fit.py`. Re-run after `prep.py outfit` | Rail + shop + product hangers (09) |
+| `turntable/turntable.json` → `boxes` | Person box per rugby turntable frame (`python scripts/prep.py turnbox`, rembg) | Product page figure placement + zoom boxes (09) |
 | `cotton/model.webp` | Full-body cut-out of model 1 (Rugby Polo + Authentic Jogger) from `walkup/model-1-end.jpg`, shoes kept, reflection + studio gaps removed (`prep.py cotton`). 314×885 | "Only cotton allowed" particles (06) |
 
 ## 3. Still missing

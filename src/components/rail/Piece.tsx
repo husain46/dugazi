@@ -3,10 +3,11 @@ import type { CSSProperties, PointerEvent } from "react";
 import Logo from "@/components/ui/Logo";
 import PriceTag from "@/components/ui/PriceTag";
 import { formatPrice } from "@/data/products";
-import type { RailItem } from "@/lib/rail";
-import Steel, { HOOK } from "./Steel";
+import type { Hang, RailItem } from "@/lib/rail";
+import Steel, { ARM, HOOKS, NECK } from "./Steel";
 
 export const STRIPS = 10;
+const FALLBACK: Hang = { nx: 0.5, jy: 0.065, hs: 0.27, slope: 0.35, sr: [0.8, 0.13] }; // a top without fit data
 const u = (n: number) => `calc(var(--hw) * ${(n / 200).toFixed(4)})`; // steel units → px
 
 /**
@@ -33,29 +34,35 @@ export default function Piece({
   const type = item.kind === "bottom" || card ? "clip" : "shirt";
   const aspect = card ? 0.8 : item.w / item.h;
   const gh = item.kind === "bottom" && !card ? "var(--bottom-h)" : "var(--top-h)";
+  // tops: the hanger is sized + angled to this shirt (scripts/fit.py): arm tips at 90% of its shoulders
+  const fit = type === "shirt" ? (item.hang ?? FALLBACK) : null;
+  const HOOK = HOOKS[type];
   const vars = {
     "--gh": gh,
     "--gw": `calc(${gh} * ${aspect.toFixed(4)})`,
-    "--hw": `calc(${gh} * ${aspect.toFixed(4)} * ${type === "shirt" ? 0.8 : 1.08})`,
+    "--hw": `calc(${gh} * ${aspect.toFixed(4)} * ${fit ? ((fit.hs * 200) / ARM).toFixed(4) : 1.08})`,
     ...style,
   } as CSSProperties;
-  // garment hangs from the neck (shirt) or is gripped by the clips (bar at 57.5)
-  const top = type === "shirt" ? 35 : 41;
+  // garment position in the swing frame (origin = hook contact = pivot): a shirt hangs with its neckline on the
+  // hanger's neck junction; trousers are gripped by the clips (bar at 57.5)
+  const at = fit
+    ? { left: `calc(${u(NECK.x - HOOK.x)} - var(--gw) * ${fit.nx})`, top: `calc(${u(NECK.y - HOOK.y)} - var(--gh) * ${fit.jy})` }
+    : { left: `calc(${u(100 - HOOK.x)} - var(--gw) / 2)`, top: u(41) };
   const hot = (on: boolean) => (e: PointerEvent<HTMLElement>) => {
     if (e.pointerType === "mouse") onHot?.(e.currentTarget.closest<HTMLElement>("[data-piece]")!, on, Math.sign(e.movementX) || 1);
   };
-  // out-of-sync rest sway, stable per piece (no random during render)
+  // out-of-sync rest sway, stable per piece (no random during render): 5–7 s cycles, 1–1.5°, own phase
   const seed = [...item.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const sd = 3.4 + (seed % 97) / 60;
+  const half = 2.5 + (seed % 101) / 100;
+  const amp = 1 + ((seed >> 9) % 3); // 1 / 1.25 / 1.5° (fixed keyframe sets in globals.css)
   const label = `${item.name}, ${item.colour}, ${formatPrice(item.price)}, ${item.gsm} GSM`;
-  // tag hangs off the right sleeve / the right clip
-  const tagAt =
-    type === "shirt"
-      ? {
-          x: "calc(var(--gw) * 0.36)",
-          y: "calc(var(--hw) * 0.175 + var(--gh) * 0.13)",
-        }
-      : { x: u(155 - HOOK.x), y: u(69 - HOOK.y) };
+  // tag hangs off the right shoulder seam / the right clip
+  const tagAt = fit
+    ? {
+        x: `calc(${u(NECK.x - HOOK.x)} + var(--gw) * ${(fit.sr[0] - fit.nx - 0.04).toFixed(4)})`,
+        y: `calc(${u(NECK.y - HOOK.y)} + var(--gh) * ${(fit.sr[1] - fit.jy + 0.03).toFixed(4)})`,
+      }
+    : { x: u(155 - HOOK.x), y: u(69 - HOOK.y) };
 
   return (
     <div data-piece data-img={item.img ?? undefined} className={`rail-piece relative shrink-0 ${className}`} style={vars}>
@@ -70,13 +77,17 @@ export default function Piece({
         )}
         <span aria-hidden className="rail-pool" />
 
-        <div data-swing className="absolute left-1/2 top-[var(--hook-y)] size-0 will-change-transform">
+        {/* ONE unit: hook, hanger, garment and tag all live inside the swing, which pivots at the hook contact */}
+        <div data-swing className="absolute left-1/2 top-[var(--hook-y)] size-0">
           <div
             className="rail-swing absolute left-0 top-0 size-0"
-            style={{
-              animationDuration: `${sd.toFixed(2)}s`,
-              animationDelay: `${((-((seed >> 7) % 100) / 100) * sd).toFixed(2)}s`,
-            }}
+            data-amp={amp}
+            style={
+              {
+                animationDuration: `${half.toFixed(2)}s`,
+                animationDelay: `${((-((seed >> 7) % 100) / 100) * half * 2).toFixed(2)}s`,
+              } as CSSProperties
+            }
           >
             {/* plain wrapper: an animated element restyles its direct children every frame; keep that to one bare div */}
             <div>
@@ -88,7 +99,7 @@ export default function Piece({
                   width: "var(--hw)",
                 }}
               >
-                <Steel type={type} className="block h-auto w-full" />
+                <Steel type={type} slope={fit?.slope} className="block h-auto w-full" />
               </span>
               <Link
                 href={`/product/${item.slug}`}
@@ -100,12 +111,7 @@ export default function Piece({
                 onFocus={(e) => e.currentTarget.matches(":focus-visible") && onHot?.(e.currentTarget.closest<HTMLElement>("[data-piece]")!, true, 1)}
                 onBlur={(e) => onHot?.(e.currentTarget.closest<HTMLElement>("[data-piece]")!, false, 1)}
                 className="rail-garment absolute z-10 block outline-none"
-                style={{
-                  left: `calc(${u(100 - HOOK.x)} - var(--gw) / 2)`,
-                  top: u(top),
-                  width: "var(--gw)",
-                  height: "var(--gh)",
-                }}
+                style={{ ...at, width: "var(--gw)", height: "var(--gh)" }}
                 draggable={false}
               >
                 {card ? (
@@ -133,6 +139,7 @@ export default function Piece({
                           backgroundPosition: `0 calc(var(--gh) * ${-i / STRIPS})`,
                           animationDelay: `${(i * 0.07).toFixed(2)}s`,
                         }}
+                        data-r={i < 3 ? 0 : i < 6 ? 1 : 2}
                       />
                     ))}
                   </>

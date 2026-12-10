@@ -257,10 +257,34 @@ def outfit():
     save_webp(p("outfit", "osseous-tee.webp"), trim(np.dstack([bgr, a])), 88)
 
 
+# ---------- 6. turntable figure boxes (product page: figure placement, zoom boxes, tag arrow) ----------
+def turnbox():
+    """Person box per desktop turntable frame (x0, y0, x1, y1 as fractions) -> turntable.json "boxes". Mobile frames
+    are the centre `mobileWindow` of the same frame, so the page maps x itself. The clip cuts the soles at the frame's
+    bottom edge, so y1 is ~1 (the page mirrors the bottom strip as the floor reflection)."""
+    path = p("turntable", "turntable.json")
+    manifest = json.load(open(path))
+    for slug, d in manifest.items():
+        if d["type"] != "frames":
+            continue
+        boxes = []
+        for k in range(d["frames"]):
+            img = cv2.imread(p("turntable", slug, f"frame_{k + 1:03d}.webp"))
+            a = remove(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), session=session, only_mask=True)
+            x0, y0, x1, y1 = bbox(a)
+            h, w = a.shape
+            boxes.append([round(x0 / w, 4), round(y0 / h, 4), round((x1 + 1) / w, 4), round((y1 + 1) / h, 4)])
+        print(slug, boxes[0], boxes[18], boxes[36])
+        d["boxes"] = boxes
+    with open(path, "w") as f:
+        json.dump(manifest, f, indent=2)
+        f.write("\n")
+
+
 if __name__ == "__main__":
     import sys
 
-    steps = {"cotton": cotton, "outfit": outfit}
+    steps = {"cotton": cotton, "outfit": outfit, "turnbox": turnbox}
     if sys.argv[1:2] and sys.argv[1] in steps:
         steps[sys.argv[1]]()
         sys.exit()

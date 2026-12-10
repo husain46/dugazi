@@ -16,7 +16,7 @@ function setHot(r: HTMLElement, el: HTMLElement, on: boolean, dir: number, s: Sw
 /**
  * Shared rail behaviour (home + shop). `root` holds [data-piece] elements (re-scanned when `key` changes).
  *  - images: each piece's cut-out is set as --img once the rail is within ~1 screen (the strips use it)
- *  - sway: CSS rest sway while the rail is on screen ([data-live]); spring kicks on hover / throw (sway.ts); none for reduced motion
+ *  - sway: CSS rest sway on the pieces that are on screen ([data-vis]); spring kicks on hover / throw (sway.ts); none for reduced motion
  *  - hot: hover / focus marks a piece [data-on] (steel glint, tag, light) and the rail [data-hot] (others dim)
  *  - touch: the first tap on a piece shows its tag; the second tap opens the product
  * Returns { onHot, sway, block } — set block.current = true right after a drag to swallow the click.
@@ -43,6 +43,9 @@ export function useRail(root: RefObject<HTMLElement | null>, key: unknown) {
       });
     const near = new IntersectionObserver(([e]) => e.isIntersecting && load(), { rootMargin: "100% 0px" });
     near.observe(r);
+    // [data-vis] = this piece is on screen: only those sway and get a compositor layer (CSS)
+    const vis = new IntersectionObserver((es) => es.forEach((e) => e.target.toggleAttribute("data-vis", e.isIntersecting)), { rootMargin: "40px" });
+    pieces.forEach((p) => vis.observe(p));
 
     // touch: first tap = show the tag, second = open. Window capture runs before PageTransition's listener.
     const click = (e: MouseEvent) => {
@@ -64,6 +67,7 @@ export function useRail(root: RefObject<HTMLElement | null>, key: unknown) {
     window.addEventListener("click", click, true);
     return () => {
       near.disconnect();
+      vis.disconnect();
       s.destroy();
       sway.current = null;
       window.removeEventListener("click", click, true);

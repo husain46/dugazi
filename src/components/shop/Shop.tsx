@@ -53,6 +53,8 @@ export default function Shop({ items }: { items: RailItem[] }) {
     return list;
   }, [items, filter, gsm, sort]);
   const key = shown.map((i) => i.id).join("|");
+  // a category chip only shows when the range has something in it (Shorts stays hidden until shorts exist)
+  const chips = FILTERS.filter((f) => f.id === "all" || items.some(f.test));
   const { onHot } = useRail(root, `${key}/${per}`);
 
   // rails: as many pieces per rail as fit (2 on phones); at most 2 rails on desktop when the list allows
@@ -121,7 +123,7 @@ export default function Shop({ items }: { items: RailItem[] }) {
         <div className="mx-3 rounded-[18px] bg-[#170a0c]/90 p-2 ring-1 ring-cream/10 backdrop-blur-[10px] md:mx-[4vw] md:p-2.5">
         <div className="flex items-center gap-3">
           <div role="group" aria-label="Category" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {FILTERS.map((f) => (
+            {chips.map((f) => (
               <button key={f.id} type="button" data-filter={f.id} aria-pressed={filter === f.id} onClick={() => change(() => setFilter(f.id))} className={chip(filter === f.id)}>
                 {f.label}
               </button>
@@ -187,8 +189,8 @@ export default function Shop({ items }: { items: RailItem[] }) {
           >
             {/* floating steel tube on two wires */}
             <div aria-hidden className="absolute inset-x-[2%] top-[calc(var(--hook-y,44px)-3px)] z-10">
-              <span className="absolute -top-[110px] left-[3%] h-[110px] w-px bg-gradient-to-b from-transparent to-[#b9bec4]/60" />
-              <span className="absolute -top-[110px] right-[3%] h-[110px] w-px bg-gradient-to-b from-transparent to-[#b9bec4]/60" />
+              <span className="absolute -top-[38px] left-[3%] h-[38px] w-px bg-gradient-to-b from-transparent to-[#b9bec4]/60" />
+              <span className="absolute -top-[38px] right-[3%] h-[38px] w-px bg-gradient-to-b from-transparent to-[#b9bec4]/60" />
               <div className="rail-tube" />
             </div>
             <div
