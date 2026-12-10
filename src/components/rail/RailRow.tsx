@@ -24,13 +24,14 @@ export default function RailRow({ items, per, onHot }: { items: RailItem[]; per:
       >
         {items.map((it) => (
           <div key={it.id} data-flip-id={it.id} data-piece-wrap className="relative w-[calc(100%/var(--per))] min-w-0">
-            <Piece item={it} onHot={onHot} className="[--col:100%]" />
+            {/* painted before the piece: nothing sits above the swaying hanger, so it needs no overlap layers */}
             <p className="pointer-events-none absolute inset-x-0 top-[calc(var(--floor-y)+4px)] text-center">
               <span className="block truncate px-1 text-[11px] font-semibold uppercase tracking-[0.1em] md:text-[12px]">{it.name}</span>
               <span className="mt-0.5 block font-mono text-[10px] text-cream/60 md:text-[11px]">
                 {formatPrice(it.price)} · {it.gsm} GSM
               </span>
             </p>
+            <Piece item={it} onHot={onHot} className="[--col:100%]" />
           </div>
         ))}
       </div>

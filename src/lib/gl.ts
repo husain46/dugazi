@@ -11,7 +11,14 @@ export type Live = {
   ready?: Promise<unknown>;
 };
 
-type Holder = { release(): void };
+type Holder = { release(): void; centre(): boolean };
+
+// last scroll time (for warm-ups that should wait until the user pauses)
+let lastScroll = 0;
+if (typeof window !== "undefined") addEventListener("scroll", () => (lastScroll = performance.now()), { passive: true, capture: true });
+// Safari has no requestIdleCallback
+const whenIdle = (cb: () => void): number => (typeof requestIdleCallback === "function" ? requestIdleCallback(cb) : setTimeout(cb, 200) as unknown as number);
+const cancelIdle = (id: number) => (typeof cancelIdleCallback === "function" ? cancelIdleCallback(id) : clearTimeout(id));
 let holder: Holder | null = null;
 
 /**
@@ -19,7 +26,7 @@ let holder: Holder | null = null;
  * `release` must destroy the context synchronously. Returns a function that gives the slot back.
  */
 export function claimGL(release: () => void) {
-  const h: Holder = { release };
+  const h: Holder = { release, centre: () => false };
   if (holder !== h) holder?.release();
   holder = h;
   return () => {
@@ -49,12 +56,16 @@ export function mountGL(
   {
     margin = "20% 0px",
     prefetch = "150% 0px",
+    warm,
     animate = true,
     onFail,
     onFreeze,
   }: {
     margin?: string;
     prefetch?: string;
+    /** Within this range, while no other scene holds the slot and the user has stopped scrolling: build the
+     *  context + compile the shaders early, off screen (a cold compile can take ~0.5 s; better now than on arrival). */
+    warm?: string;
     animate?: boolean;
     /** WebGL could not start: show the scene's still. */
     onFail?: () => void;
@@ -68,6 +79,7 @@ export function mountGL(
   let token = 0;
   let onScreen = false;
   let near = false;
+  let atCentre = false;
   let dead = false;
   let prep: Promise<() => Live> | null = null;
   const load = () => (prep ??= create());
@@ -85,10 +97,13 @@ export function mountGL(
     onFail?.();
   };
 
-  const self: Holder = { release: () => stop(true) };
+  const self: Holder = { release: () => stop(true), centre: () => atCentre };
 
   const start = async () => {
     if (dead || live) return;
+    // the scene on the screen's centre line keeps the context against a neighbour that is only near (after a jump,
+    // deferred scenes set up in quick succession and the last claimant would otherwise win)
+    if (holder && holder !== self && holder.centre() && !atCentre) return;
     if (holder !== self) holder?.release();
     holder = self;
     const my = ++token;
@@ -160,10 +175,30 @@ export function mountGL(
     loop(onScreen);
   });
   // the middle line of the screen: whoever is there owns the context
-  const centreIO = new IntersectionObserver(([e]) => e.isIntersecting && near && !live && void start(), {
+  const centreIO = new IntersectionObserver(([e]) => {
+    atCentre = e.isIntersecting;
+    if (atCentre && near && !live) void start();
+  }, {
     rootMargin: "-50% 0px -50% 0px",
   });
-  for (const io of [prefetchIO, nearIO, screenIO, centreIO]) io.observe(host);
+  let idleId = 0;
+  const warmIO =
+    warm &&
+    new IntersectionObserver(
+      ([e]) => {
+        cancelIdle(idleId);
+        if (!e.isIntersecting) return;
+        const tryWarm = () => {
+          if (dead || live || near || holder) return;
+          if (performance.now() - lastScroll < 400) idleId = whenIdle(tryWarm); // still scrolling: wait for a pause
+          else void start();
+        };
+        idleId = whenIdle(tryWarm);
+      },
+      { rootMargin: warm },
+    );
+  const ios = [prefetchIO, nearIO, screenIO, centreIO, ...(warmIO ? [warmIO] : [])];
+  for (const io of ios) io.observe(host);
   const ro = new ResizeObserver(() => live && (live.resize(host.clientWidth, host.clientHeight), shown && live.frame(performance.now())));
   ro.observe(host);
 
@@ -174,7 +209,8 @@ export function mountGL(
     },
     destroy: () => {
       dead = true;
-      for (const io of [prefetchIO, nearIO, screenIO, centreIO]) io.disconnect();
+      for (const io of ios) io.disconnect();
+      cancelIdle(idleId);
       ro.disconnect();
       stop(false);
       still?.remove();

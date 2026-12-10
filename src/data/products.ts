@@ -46,7 +46,9 @@ export const looks: Look[] = [
 export const photoPath = ({ slug, colour }: LookItem) =>
   `/assets/products/${slug}${slug === "linen-club-polo" && colour === "Fawn" ? "-2" : ""}.jpg`;
 
-export const formatPrice = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+// one cached formatter: toLocaleString("en-IN") builds a new ICU formatter on every call (slow on phones)
+const INR = new Intl.NumberFormat("en-IN");
+export const formatPrice = (n: number) => `₹${INR.format(n)}`;
 
 /** Cut-out (transparent webp) of a product photo, made by `python scripts/prep.py outfit`. */
 export const cutoutPath = (item: LookItem) => photoPath(item).replace("/products/", "/outfit/").replace(/\.jpg$/, ".webp");

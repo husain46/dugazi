@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { scrub } from "@/components/SmoothScroll";
 import { dprCap, hasWebGL, mountGL } from "@/lib/gl";
 import { lowEnd, reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -19,7 +20,7 @@ export default function PolyesterMelt() {
   const host = useRef<HTMLDivElement>(null);
   const [flat, setFlat] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const q = gsap.utils.selector(el);
     const still = reducedMotion();
@@ -66,10 +67,10 @@ export default function PolyesterMelt() {
       ctx.revert();
       gl.destroy();
     };
-  }, []);
+  }), []);
 
   return (
-    <section ref={root} id="polyester-melt" data-theme="light" aria-labelledby="melt-title" className="relative h-[220svh] bg-cream-2 md:h-[260svh]">
+    <section ref={root} id="polyester-melt" data-theme="light" aria-labelledby="melt-title" className="cv relative h-[220svh] bg-cream-2 md:h-[260svh]">
       <div className="sticky top-0 h-svh overflow-hidden">
         <div ref={host} aria-hidden className="absolute inset-0">
           {flat && (
@@ -81,7 +82,7 @@ export default function PolyesterMelt() {
         <h2 id="melt-title" className="sr-only">
           Polyester melts away. Cotton stays.
         </h2>
-        <p data-hint className="absolute inset-x-0 bottom-7 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-nero/55">
+        <p data-hint className="absolute inset-x-0 bottom-7 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-nero/70">
           Scroll — melt it
         </p>
         <p

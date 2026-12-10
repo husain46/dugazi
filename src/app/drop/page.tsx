@@ -8,7 +8,7 @@ import { asset } from "@/lib/assets";
 import { shopItems } from "@/lib/rail";
 
 export const metadata = {
-  title: "Record 03 — DUGAZI",
+  title: "Record 03",
   description: "RECORD 03: five looks in 100% combed cotton. Dropping soon.",
 };
 

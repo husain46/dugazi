@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import BuyView from "@/components/product/BuyView";
 import Details from "@/components/product/Details";
 import Stage from "@/components/product/Stage";
-import { getProduct, products } from "@/data/products";
+import { formatPrice, getProduct, products } from "@/data/products";
 import { productView } from "@/lib/product";
 
 export function generateStaticParams() {
@@ -13,7 +13,9 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">) {
   const { slug } = await params;
   const p = getProduct(slug);
-  return { title: p ? `${p.name} — DUGAZI` : "DUGAZI" };
+  if (!p) return {};
+  const description = `${p.name}: ${p.gsm} GSM, 100% combed cotton, ${p.fit} fit, ${p.colours.join(" / ")}. ${formatPrice(p.price)}. ${p.drop}, made in India.`;
+  return { title: p.name, description, openGraph: { title: `${p.name} — DUGAZI`, description }, twitter: { title: `${p.name} — DUGAZI`, description } };
 }
 
 // params are read inside Suspense, so navigation can show the shell instantly (Next "instant-shell-url-data")
@@ -31,9 +33,14 @@ async function Product({ params }: { params: PageProps<"/product/[slug]">["param
   if (!p) notFound();
   return (
     <main className="bg-nero">
+      {/* separate hydration units: shorter main-thread tasks on load */}
       <Stage p={p} />
-      <BuyView p={p} />
-      <Details p={p} />
+      <Suspense>
+        <BuyView p={p} />
+      </Suspense>
+      <Suspense>
+        <Details p={p} />
+      </Suspense>
     </main>
   );
 }

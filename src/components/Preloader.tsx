@@ -8,6 +8,8 @@ import { lenis } from "@/components/SmoothScroll";
 import { DZ_PATHS, DZ_STROKE } from "@/components/ui/Logo";
 import { finishIntro, SEEN } from "@/lib/intro";
 
+const DIGITS = "0123456789".split("");
+
 const curtain =
   "bg-[repeating-linear-gradient(90deg,rgb(0_0_0/0)_0px,rgb(0_0_0/0.14)_46px,rgb(255_255_255/0.03)_70px,rgb(0_0_0/0)_92px),radial-gradient(120%_90%_at_50%_30%,#8a1428_0%,var(--color-burgundy)_45%,var(--color-wine)_100%)]";
 
@@ -32,8 +34,11 @@ export default function Preloader() {
     const paths = q<SVGPathElement>("[data-thread]");
     const lengths = paths.map((p) => p.getTotalLength());
     const total = lengths.reduce((a, b) => a + b, 0);
+    // needle positions sampled once (getPointAtLength every frame was the preloader's main cost on phones)
+    const STEP = 0.75;
+    const track = paths.map((p, i) => Array.from({ length: Math.ceil(lengths[i] / STEP) + 1 }, (_, k) => p.getPointAtLength(Math.min(k * STEP, lengths[i]))));
     const needle = q("[data-needle]")[0];
-    const count = q("[data-count]")[0];
+    const digits = q("[data-digit]");
     const bar = q("[data-bar]")[0];
     paths.forEach((p, i) => gsap.set(p, { strokeDasharray: lengths[i], strokeDashoffset: lengths[i] }));
 
@@ -45,13 +50,16 @@ export default function Preloader() {
         const len = Math.min(Math.max(along, 0), lengths[i]);
         path.style.strokeDashoffset = String(lengths[i] - len);
         if (along > 0 && along <= lengths[i]) {
-          const pt = path.getPointAtLength(len);
-          gsap.set(needle, { attr: { cx: pt.x, cy: pt.y } });
+          const pt = track[i][Math.round(len / STEP)];
+          needle.setAttribute("cx", pt.x.toFixed(2));
+          needle.setAttribute("cy", pt.y.toFixed(2));
         }
         along -= lengths[i];
       });
-      const n = Math.round(state.p * 100);
-      count.textContent = String(n).padStart(3, "0");
+      // odometer: each digit column is a 0–9 strip moved by transform, so the text never changes (no relayout,
+      // no new LCP candidate, no width jitter: Anton has no tabular figures)
+      const n = String(Math.round(state.p * 100)).padStart(3, "0");
+      digits.forEach((d, i) => (d.style.transform = `translateY(${-Number(n[i]) * 10}%)`));
       gsap.set(bar, { scaleX: state.p });
     };
 
@@ -60,6 +68,7 @@ export default function Preloader() {
       document.readyState === "complete" ? null : new Promise((r) => window.addEventListener("load", r, { once: true })),
     ]);
 
+    const width = html.clientWidth;
     const ctx = gsap.context(() => {}, el);
     let cancelled = false;
     const intro = ctx.add(() => gsap
@@ -77,7 +86,8 @@ export default function Preloader() {
             html.classList.add("intro-seen");
             lenis?.start();
             setGone(true);
-            ScrollTrigger.refresh(); // the scrollbar just came back: page width changed
+            // a classic scrollbar just came back (desktop): the page got narrower. Phones skip this full re-measure.
+            if (html.clientWidth !== width) ScrollTrigger.refresh();
           },
         })
         .to(needle, { autoAlpha: 0, duration: 0.2 })
@@ -139,8 +149,18 @@ export default function Preloader() {
               <div data-bar className="h-full origin-left scale-x-0 bg-cream" />
             </div>
           </div>
-          <p className="overflow-hidden font-display text-[30vw] leading-[0.8] tabular-nums md:text-[17vw]">
-            <span data-rise data-count className="block">000</span>
+          <p className="overflow-hidden font-display text-[30vw] leading-[0.8] md:text-[17vw]">
+            <span data-rise className="flex">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="h-[0.8em] w-[0.5em] overflow-hidden text-center">
+                  <span data-digit className="block will-change-transform">
+                    {DIGITS.map((d) => (
+                      <span key={d} className="block h-[0.8em]">{d}</span>
+                    ))}
+                  </span>
+                </span>
+              ))}
+            </span>
           </p>
         </div>
       </div>

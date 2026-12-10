@@ -13,14 +13,19 @@ import type { RailItem } from "@/lib/rail";
 export default function DropRail({ items }: { items: RailItem[] }) {
   const root = useRef<HTMLElement>(null);
   const [per, setPer] = useState(7);
+  // the server can't know the width: phones (2 per rail) keep the rails hidden until measured, so nothing jumps
+  const [measured, setMeasured] = useState(false);
   const { onHot } = useRail(root, per);
 
   useLayoutEffect(() => {
     const el = root.current!;
-    const ro = new ResizeObserver(() => {
+    const fit = () => {
       const w = el.querySelector<HTMLElement>("[data-rails]")!.clientWidth;
       setPer(w < 640 ? 2 : Math.max(3, Math.min(8, Math.floor(w / 170))));
-    });
+      setMeasured(true);
+    };
+    fit(); // before the first paint after hydration
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -43,7 +48,7 @@ export default function DropRail({ items }: { items: RailItem[] }) {
           {shot} on the rail now. The rest are on their way to the studio.
         </p>
       </div>
-      <div data-rails className="relative mx-4 mt-12 md:mx-[4vw] md:mt-16">
+      <div data-rails className={`relative ${measured ? "" : "max-[671px]:invisible"} mx-4 mt-12 md:mx-[4vw] md:mt-16`}>
         {rails.map((rail, r) => (
           <RailRow key={r} items={rail} per={per} onHot={onHot} />
         ))}

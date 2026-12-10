@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Grain from "@/components/Grain";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { lowEnd, reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -17,7 +18,7 @@ type Spark = { x: number; y: number; vx: number; vy: number; life: number; age: 
  */
 function Sparks() {
   const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  useEffect(() => near(canvas.current, () => {
     const cv = canvas.current!;
     const ctx = cv.getContext("2d")!;
     const still = reducedMotion() || lowEnd();
@@ -107,7 +108,7 @@ function Sparks() {
       ro.disconnect();
       gsap.ticker.remove(tick);
     };
-  }, []);
+  }), []);
   return <canvas ref={canvas} data-near aria-hidden className="will-change-transform absolute inset-x-0 -bottom-[10%] h-[120%] w-full" />;
 }
 
@@ -115,7 +116,7 @@ function Sparks() {
 export default function Workshop() {
   const root = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     if (reducedMotion()) return;
     const ctx = gsap.context(() => {
       const st = { trigger: root.current, start: "top bottom", end: "bottom top", scrub: true };
@@ -124,7 +125,7 @@ export default function Workshop() {
       gsap.fromTo("[data-near]", { yPercent: 10 }, { yPercent: -22, ease: "none", scrollTrigger: st });
     }, root);
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
     <section ref={root} aria-labelledby="workshop-title" className="workshop relative min-h-[120svh] overflow-hidden bg-nero text-cream">

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Grain from "@/components/Grain";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,7 +26,7 @@ const STEPS = [
 export default function Timeline() {
   const root = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const track = el.querySelector<HTMLElement>("[data-track]")!;
     const thread = el.querySelector<HTMLElement>("[data-thread]")!;
@@ -48,7 +49,7 @@ export default function Timeline() {
       };
     });
     return () => mm.revert();
-  }, []);
+  }), []);
 
   return (
     <section ref={root} aria-labelledby="timeline-title" className="relative bg-nero text-cream">

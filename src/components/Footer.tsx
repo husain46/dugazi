@@ -22,7 +22,7 @@ const link = "text-[15px] text-cream-2 transition-colors duration-200 hover:text
 /** Footer on every page: brand line, links, contact, then the giant DUGAZI (particles → chrome). */
 export default function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-[linear-gradient(180deg,#2a0610_0%,#141211_55%)] text-cream">
+    <footer className="cv-flow relative overflow-hidden bg-[linear-gradient(180deg,#2a0610_0%,#141211_55%)] text-cream">
       <div className="mx-auto grid max-w-[1400px] gap-12 px-6 pb-6 pt-20 md:grid-cols-[1.5fr_1fr_1fr_1.2fr] md:px-10 md:pt-28">
         <div>
           <Logo className="size-12" />

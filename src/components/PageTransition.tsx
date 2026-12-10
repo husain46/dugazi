@@ -138,7 +138,7 @@ export default function PageTransition() {
               state.current = "idle";
             },
           })
-          .to(q("[data-mark]"), { autoAlpha: 0, scale: 1.15, duration: 0.35, ease: "power2.in" })
+          .to(q("[data-mark]"), { autoAlpha: 0, scale: 1.08, duration: 0.25, ease: "power2.out" })
           .to(q("[data-layer]"), { clipPath: "inset(0 0 100% 0)", duration: 0.8, stagger: -0.08, ease: "expo.inOut" }, 0.15);
       });
     };

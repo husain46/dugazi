@@ -10,6 +10,7 @@ import { dprCap, hasWebGL, mountGL } from "@/lib/gl";
 import { finePointer, lowEnd, reducedMotion } from "@/lib/motion";
 import type { CottonState } from "./particles";
 import { antonReady, drawWords, wordsLayout } from "./words";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,7 +40,7 @@ export default function OnlyCotton({ model }: { model: string }) {
   const host = useRef<HTMLDivElement>(null);
   const stillRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const st = stage.current!;
     const q = gsap.utils.selector(el);
@@ -116,7 +117,8 @@ export default function OnlyCotton({ model }: { model: string }) {
         return createCotton({ src: model, count, dpr: dprCap(), state, mobile, size: () => [st.clientWidth, st.clientHeight] });
       },
       // the next scene took the context: jump the (touch-smoothed) scrub to where the scroll already is, then freeze
-      { onFail: () => (ctx.revert(), toStill()), onFreeze: () => void (tl?.scrollTrigger && tl.progress(tl.scrollTrigger.progress)) },
+      // warm: the walk-up above is 2D, so the slot is usually free: compile while the reader pauses there
+      { warm: "120% 0px", onFail: () => (ctx.revert(), toStill()), onFreeze: () => void (tl?.scrollTrigger && tl.progress(tl.scrollTrigger.progress)) },
     );
 
     // desktop: fibres move away from the cursor
@@ -139,10 +141,10 @@ export default function OnlyCotton({ model }: { model: string }) {
       st.removeEventListener("pointermove", onMove);
       st.removeEventListener("pointerleave", onLeave);
     };
-  }, [model]);
+  }, "150% 0px 150% 0px"), [model]);
 
   return (
-    <section ref={root} id="only-cotton" aria-labelledby="only-cotton-title" className="relative h-[330svh] bg-nero md:h-[420svh]">
+    <section ref={root} id="only-cotton" aria-labelledby="only-cotton-title" className="cv relative h-[330svh] bg-nero md:h-[420svh]">
       <div ref={stage} className="sticky top-0 h-svh overflow-hidden">
         {/* one warm spotlight from above */}
         <div
@@ -171,7 +173,7 @@ export default function OnlyCotton({ model }: { model: string }) {
             {polo.name} · {polo.gsm} GSM
           </p>
         </div>
-        <p data-hint className="absolute inset-x-0 bottom-7 z-10 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-cream-2/60">
+        <p data-hint className="absolute inset-x-0 bottom-7 z-10 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-cream-2/75">
           Scroll — it&apos;s all cotton
         </p>
 

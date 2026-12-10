@@ -16,7 +16,7 @@ export default function Details({ p }: { p: ProductView }) {
   return (
     <>
       {p.related.length > 0 && (
-        <section aria-labelledby="ctl" className="relative bg-wine px-4 py-20 text-cream md:px-[5vw] md:py-28">
+        <section aria-labelledby="ctl" className="cv-flow relative bg-wine px-4 py-20 text-cream md:px-[5vw] md:py-28">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 id="ctl" className="font-display text-[clamp(44px,6vw,96px)] uppercase leading-[0.86]">
               Complete
@@ -34,7 +34,7 @@ export default function Details({ p }: { p: ProductView }) {
                 className="group relative block overflow-hidden rounded-[18px] bg-[radial-gradient(80%_70%_at_50%_30%,#8a1428,var(--color-burgundy)_60%,#5a0a1a)] p-3 ring-1 ring-cream/10 transition-[box-shadow] hover:ring-cream/40 md:p-5"
               >
                 <span className="relative block aspect-[4/5]">
-                  <Image src={x.img!} alt={`${x.name}, ${x.colour}`} fill sizes="(max-width: 768px) 45vw, 22vw" className="object-contain drop-shadow-[0_18px_22px_rgb(0_0_0/0.45)] transition-transform duration-700 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:-translate-y-1 group-hover:scale-[1.03]" />
+                  <Image src={x.img!} alt={`${x.name}, ${x.colour}`} fill sizes="(max-width: 768px) 45vw, 22vw" className="object-contain drop-shadow-[0_18px_22px_rgb(0_0_0/0.45)] transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]" />
                 </span>
                 <span className="mt-3 block text-[12px] font-semibold uppercase tracking-[0.1em] md:text-[13px]">{x.name}</span>
                 <span className="mt-1 flex justify-between font-mono text-[11px] text-cream/70 md:text-[12px]">
@@ -47,7 +47,7 @@ export default function Details({ p }: { p: ProductView }) {
         </section>
       )}
 
-      <section data-theme="light" aria-labelledby="care" className="relative bg-cream px-4 py-20 text-nero md:px-[5vw] md:py-28">
+      <section data-theme="light" aria-labelledby="care" className="cv-flow relative bg-cream px-4 py-20 text-nero md:px-[5vw] md:py-28">
         <div className="grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:gap-16">
           <div>
             <SlashLabel parts={["Fabric & care", `${p.gsm} GSM`]} className="text-burgundy" />
@@ -70,7 +70,7 @@ export default function Details({ p }: { p: ProductView }) {
         </div>
       </section>
 
-      <section aria-labelledby="reviews" className="relative bg-nero px-4 py-20 text-cream md:px-[5vw] md:py-24">
+      <section aria-labelledby="reviews" className="cv-flow relative bg-nero px-4 py-20 text-cream md:px-[5vw] md:py-24">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <h2 id="reviews" className="font-display text-[clamp(44px,6vw,96px)] uppercase leading-[0.86]">
             Reviews

@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Grain from "@/components/Grain";
 import { reducedMotion } from "@/lib/motion";
 import { BIRD_EYES, BIRD_H, BIRD_W, birdPath } from "./bird";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,7 +19,7 @@ const D = birdPath();
 export default function Gandaberunda() {
   const root = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const line = el.querySelector<SVGPathElement>("[data-bird]")!;
     const tip = el.querySelector<SVGCircleElement>("[data-tip]")!;
@@ -39,7 +40,7 @@ export default function Gandaberunda() {
     apply(0);
     const st = ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", scrub: true, onUpdate: (s) => apply(s.progress) });
     return () => st.kill();
-  }, []);
+  }), []);
 
   return (
     <section ref={root} aria-labelledby="bird-title" className="relative h-[240svh] bg-wine text-cream motion-reduce:h-auto max-md:h-[200svh]">

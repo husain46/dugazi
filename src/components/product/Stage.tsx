@@ -55,6 +55,26 @@ function layout(W: number, H: number): L {
   return { W, H, mobile, still, place: { cx: W / 2, feet, h: Math.min(H * 0.76, feet - 112) }, box: Math.round(Math.min(H * 0.22, 230)) };
 }
 
+const median = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1];
+const FRAME_AR = 1216 / 684; // desktop turntable frame; phone frames are its centre `mobileWindow`
+/** CSS for the SSR poster: the same fit as turn.ts paint() (median person box → place), with layout()'s place
+ *  written in svh: phones feet 84svh, h = min(58svh, feet − 190px); desktop feet 90svh, h = min(76svh, feet − 112px). */
+function posterFor(p: ProductView) {
+  if (p.turn.mode !== "frames") return null;
+  const d = p.turn.data;
+  const b = d.boxes ?? [[0.4, 0.03, 0.6, 0.98]];
+  const H0 = median(b.map((x) => x[3] - x[1]));
+  const Y1 = median(b.map((x) => x[3]));
+  const cx = (win: number) => (median(b.map((x) => (x[0] + x[2]) / 2)) - (1 - win) / 2) / win;
+  const vars = {
+    "--kh": (1 / H0).toFixed(4),
+    "--kt": (Y1 / H0).toFixed(4),
+    "--kx": ((cx(1) * FRAME_AR) / H0).toFixed(4),
+    "--kxm": ((cx(d.mobileWindow) * FRAME_AR * d.mobileWindow) / H0).toFixed(4),
+  } as CSSProperties;
+  return { base: d.base, vars };
+}
+
 const ang = (a: number, b: number) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -76,6 +96,7 @@ export default function Stage({ p }: { p: ProductView }) {
   const cw = p.colourways.find((c) => c.colour === p.colour)!;
   const model = cw.model;
   const mode = p.turn.mode;
+  const poster = useMemo(() => posterFor(p), [p]);
 
   useLayoutEffect(() => {
     const el = sticky.current!;
@@ -207,6 +228,7 @@ export default function Stage({ p }: { p: ProductView }) {
     update(st0?.progress ?? 0);
     turn?.ready.then(() => {
       feather();
+      st.querySelector<HTMLElement>("[data-poster]")?.remove();
       update(st0?.progress ?? 0);
     });
     let ready = false;
@@ -272,9 +294,21 @@ export default function Stage({ p }: { p: ProductView }) {
       <div ref={sticky} data-morph-target className="pdp-stage sticky top-0 h-svh overflow-hidden text-cream">
         {/* studio: nero, deep burgundy glow behind him, one warm spot, a floor */}
         <div aria-hidden className="absolute inset-0" style={{ background: P ? `radial-gradient(${P.h * 0.75}px ${P.h * 0.62}px at ${P.cx}px ${P.feet - P.h * 0.55}px, rgb(128 0 32 / 0.55), rgb(75 10 20 / 0.28) 55%, transparent 80%), radial-gradient(${P.h * 0.5}px ${P.h * 0.07}px at ${P.cx}px ${P.feet}px, rgb(255 200 160 / 0.12), transparent)` : undefined }} />
-        <div aria-hidden className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-black/0 via-black/40 to-black/70" style={{ top: P ? P.feet : "80%" }} />
+        {/* floor: same line as layout() (84% phones / 90% desktop) before the first measure, so nothing shifts */}
+        <div aria-hidden className="absolute inset-x-0 bottom-0 top-[84%] bg-gradient-to-b from-black/0 via-black/40 to-black/70 md:top-[90%]" style={P ? { top: P.feet } : undefined} />
 
-        {(mode === "frames" || mode === "sides") && <div ref={host} aria-hidden className="absolute inset-0" />}
+        {(mode === "frames" || mode === "sides") && (
+          <div ref={host} aria-hidden className="absolute inset-0">
+            {poster && (
+              // frame 1 in server HTML, placed by CSS exactly where the turn draws it: the model shows before any JS
+              // (and is the page's first big paint); hidden once the canvas has drawn
+              <picture data-poster>
+                <source media="(max-width: 767px)" srcSet={`${poster.base}/m/frame_001.webp`} width={534} height={684} />
+                <img src={`${poster.base}/frame_001.webp`} width={1216} height={684} alt="" fetchPriority="high" decoding="async" className="pdp-poster absolute max-w-none" style={poster.vars} />
+              </picture>
+            )}
+          </div>
+        )}
 
         {(mode === "card" || mode === "hang") && P && (
           <div className="absolute" style={{ left: P.cx, top: P.feet - P.h, height: P.h, width: 0, perspective: 1400 }}>
@@ -336,7 +370,7 @@ export default function Stage({ p }: { p: ProductView }) {
                   {z.weave && <span aria-hidden className="pdp-weave absolute inset-0 rounded-[4px]" />}
                   <span aria-hidden className="absolute -left-1.5 -top-1.5 size-3 border-l border-t border-cream" />
                   <span aria-hidden className="absolute -bottom-1.5 -right-1.5 size-3 border-b border-r border-cream" />
-                  <figcaption className="absolute left-0 top-full mt-2 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.2em] text-cream/85">
+                  <figcaption className="absolute left-0 top-full mt-2 whitespace-nowrap font-mono max-md:left-auto max-md:right-0 text-[10px] uppercase tracking-[0.2em] text-cream/85">
                     {String(i + 1).padStart(2, "0")} / {z.label}
                   </figcaption>
                 </figure>
@@ -362,7 +396,7 @@ export default function Stage({ p }: { p: ProductView }) {
         )}
 
         {/* name + meta */}
-        <div className={`absolute z-10 ${l?.mobile ? "inset-x-4 top-[92px]" : "bottom-[10svh] left-[6vw] max-w-[34vw]"}`}>
+        <div className="absolute inset-x-4 top-[92px] z-10 md:inset-x-auto md:bottom-[10svh] md:left-[6vw] md:top-auto md:max-w-[34vw]">
           <p className="pdp-in font-mono text-[10px] uppercase tracking-[0.24em] text-tan md:text-[11px]">
             {p.drop} · {p.category} · {p.fit}
           </p>
@@ -393,6 +427,9 @@ export default function Stage({ p }: { p: ProductView }) {
             <div className="absolute" style={{ left: tagX, top: 0 }}>
               <span aria-hidden className="absolute left-0 top-0 w-px bg-gradient-to-b from-transparent to-[#c9ced5]" style={{ height: tagTop - 8, translate: "-50% 0" }} />
               <div className="pdp-tag absolute left-0" style={{ top: tagTop - 8 }}>
+                {/* drop-in on .pdp-tag, breathing on this inner pivot: one transform animation per element, so
+                    both run on the compositor (two on one element pinned every frame to the main thread) */}
+                <div className="pdp-tag-idle absolute left-0 top-0">
                 {/* the rail's steel hook (clip hanger cropped to its hook), contact point on the pivot */}
                 <span className="absolute left-0 top-0 block w-[220px] -translate-x-[116.6px] -translate-y-[16.5px]">
                   <Steel type="clip" className="block h-auto w-full [clip-path:inset(0_40%_36%_44%)]" />
@@ -400,6 +437,7 @@ export default function Stage({ p }: { p: ProductView }) {
                 <div className="absolute left-[-6.6px] top-[36px] -translate-x-1/2">
                   <span aria-hidden className="mx-auto block w-px bg-tan" style={{ height: l.mobile ? 22 : 34 }} />
                   <PriceTag price={p.price} name={p.name} meta={`${p.gsm} GSM · cotton`} className={`-mt-[9px] origin-top ${l.mobile ? "scale-[0.72]" : ""}`} />
+                </div>
                 </div>
               </div>
             </div>

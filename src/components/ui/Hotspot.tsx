@@ -25,7 +25,7 @@ export default function Hotspot({
       onClick={onClick}
       onPointerEnter={(e) => e.pointerType === "mouse" && onHover?.(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && onHover?.(false)}
-      className={`group grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-cream ${placed ? "absolute -translate-x-1/2 -translate-y-1/2" : "relative"}`}
+      className={`tap group grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-cream ${placed ? "absolute -translate-x-1/2 -translate-y-1/2" : "relative"}`}
       style={placed ? { left: `${x}%`, top: `${y}%` } : undefined}
     >
       <span aria-hidden className="hotspot-pulse absolute inset-1.5 rounded-full border border-cream" />

@@ -40,13 +40,13 @@ export default function Button({
 }: Props) {
   const { ref, inner } = useMagnetic<HTMLAnchorElement & HTMLButtonElement, HTMLSpanElement>();
 
-  const cls = `group relative inline-flex h-13 items-center justify-center overflow-hidden rounded-full px-8 font-sans text-[13px] font-semibold uppercase tracking-[0.16em] transition-[color,opacity] duration-500 hover:text-(--on-fill) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current disabled:pointer-events-none disabled:opacity-40 ${styles[variant][tone]} ${className}`;
+  const cls = `group relative inline-flex h-13 items-center justify-center overflow-hidden rounded-full px-8 font-sans text-[13px] font-semibold uppercase tracking-[0.16em] [transition:color_500ms,opacity_500ms,scale_160ms_var(--ease-out)] hover:text-(--on-fill) active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current disabled:pointer-events-none disabled:opacity-40 ${styles[variant][tone]} ${className}`;
 
   const body = (
     <>
       <span
         aria-hidden
-        className="absolute inset-0 translate-y-[101%] rounded-[50%_50%_0_0/40%_40%_0_0] bg-(--fill) transition-[translate,border-radius] duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover:translate-y-0 group-hover:rounded-none"
+        className="absolute inset-0 translate-y-[101%] rounded-[50%_50%_0_0/40%_40%_0_0] bg-(--fill) transition-[translate,border-radius] duration-500 ease-in-out group-hover:translate-y-0 group-hover:rounded-none"
       />
       <span ref={inner} className="relative inline-flex items-center gap-3">
         {children}

@@ -7,6 +7,7 @@ import { scrub } from "@/components/SmoothScroll";
 import { dprCap, hasWebGL, mountGL } from "@/lib/gl";
 import { finePointer, lowEnd, reducedMotion } from "@/lib/motion";
 import type { ChromeState } from "./chrome";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,7 +19,7 @@ export default function ChromeWord() {
   const host = useRef<HTMLDivElement>(null);
   const [flat, setFlat] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => near(host.current, () => {
     const el = host.current!;
     const toFlat = () => setFlat(true);
     if (reducedMotion() || lowEnd() || !hasWebGL()) return toFlat();
@@ -56,7 +57,7 @@ export default function ChromeWord() {
       removeEventListener("pointermove", move);
       gl.destroy();
     };
-  }, []);
+  }), []);
 
   return (
     <div ref={host} aria-hidden className="relative aspect-[100/38] w-full">

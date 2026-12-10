@@ -8,6 +8,7 @@ import SizeChips from "@/components/ui/SizeChips";
 import { formatPrice } from "@/data/products";
 import { addToBag } from "@/lib/flyToBag";
 import type { PieceRef, ProductView } from "@/lib/product";
+import { useLive } from "@/lib/useLive";
 import { usePanel } from "@/store/bag";
 import Hanger, { Silhouette } from "./Hanger";
 
@@ -36,6 +37,7 @@ export default function BuyView({ p }: { p: ProductView }) {
   const [bar, setBar] = useState(false);
   const [nudge, setNudge] = useState(0);
   const root = useRef<HTMLElement>(null);
+  useLive(root); // hotspot pulses stop off screen (an unseen pulse still ticked the main thread every frame)
   const overlay = usePanel((s) => s.panel !== null);
   const cw = p.colourways.find((c) => c.colour === colour)!;
   const shown = cw.img ? cw : (p.colourways.find((c) => c.img) ?? cw); // colour without a photo → show one that has
@@ -183,7 +185,7 @@ export default function BuyView({ p }: { p: ProductView }) {
   );
 
   return (
-    <section ref={root} id="buy" aria-label={`Buy the ${p.name}`} className="relative z-[1] -mt-px overflow-clip bg-burgundy text-cream">
+    <section ref={root} id="buy" aria-label={`Buy the ${p.name}`} className="cv-flow relative z-[1] -mt-px overflow-clip bg-burgundy text-cream">
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_55%_at_30%_40%,#9a1530_0%,transparent_70%),radial-gradient(70%_60%_at_80%_100%,var(--color-wine),transparent_70%)]" />
       <div className="relative mx-auto grid max-w-[1600px] gap-8 px-4 pb-24 pt-[clamp(96px,12vh,140px)] md:grid-cols-[1.15fr_0.85fr] md:px-[5vw] lg:gap-14">
         {/* the model + hotspots */}
@@ -215,7 +217,7 @@ export default function BuyView({ p }: { p: ProductView }) {
       </div>
 
       {/* phones: sticky bar + bottom sheet */}
-      <div className={`fixed inset-x-0 bottom-0 z-[65] p-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] md:hidden ${bar && !sheet && !overlay ? "translate-y-0" : "translate-y-[120%]"}`}>
+      <div className={`fixed inset-x-0 bottom-0 z-[65] p-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-transform duration-500 ease-out md:hidden ${bar && !sheet && !overlay ? "translate-y-0" : "translate-y-[120%]"}`}>
         <button
           type="button"
           onClick={(e) => (size ? buy([asItem(self)], e.currentTarget) : setSheet(true))}
@@ -289,13 +291,13 @@ function Spot({ x, y, side, piece, on }: { x: number; y: number; side: "left" | 
       <div
         className={`absolute -top-[40px] w-max max-w-[min(15rem,40vw)] -translate-y-1/2 rounded-[14px] bg-[rgb(90_8_24/0.72)] px-4 py-3 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)] ring-1 ring-cream/20 backdrop-blur-[10px] max-md:px-3 max-md:py-2.5 ${r ? "left-[126px] max-md:left-[32px]" : "right-[126px] max-md:right-[32px]"}`}
       >
-        <Link href={`/product/${piece.slug}`} data-cursor="View" className="block text-[12px] font-semibold uppercase leading-tight tracking-[0.1em] hover:underline max-md:text-[11px]">
+        <Link href={`/product/${piece.slug}`} data-cursor="View" className="tap block text-[12px] font-semibold uppercase leading-tight tracking-[0.1em] hover:underline max-md:text-[11px]">
           {piece.name}
         </Link>
         <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-cream/60">{piece.colour}</p>
         <div className="mt-2 flex items-center justify-between gap-4">
           <span className="font-mono text-[14px]">{formatPrice(piece.price)}</span>
-          <button type="button" onClick={(e) => on(e.currentTarget)} className="rounded-full bg-cream px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-burgundy hover:bg-cream-2">
+          <button type="button" onClick={(e) => on(e.currentTarget)} className="tap rounded-full bg-cream px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-burgundy hover:bg-cream-2">
             Add +
           </button>
         </div>
@@ -313,7 +315,7 @@ function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () 
         role="dialog"
         aria-label={label}
         data-lenis-prevent
-        className={`absolute inset-x-0 bottom-0 max-h-[88svh] overflow-y-auto rounded-t-[24px] bg-[#5c0b1c] px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${open ? "translate-y-0" : "translate-y-full"}`}
+        className={`absolute inset-x-0 bottom-0 max-h-[88svh] overflow-y-auto rounded-t-[24px] bg-[#5c0b1c] px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 transition-transform duration-500 ease-out ${open ? "translate-y-0" : "translate-y-full"}`}
       >
         <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-cream/30" />
         {open && children}
@@ -337,11 +339,11 @@ function Drawer({ open, onClose, title, children }: { open: boolean; onClose: ()
         role="dialog"
         aria-label={title}
         data-lenis-prevent
-        className={`absolute bg-nero p-6 text-cream ring-1 ring-cream/10 transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-[24px] md:inset-y-0 md:right-0 md:w-[440px] md:p-10 ${open ? "translate-x-0 translate-y-0" : "max-md:translate-y-full md:translate-x-full"}`}
+        className={`absolute bg-nero p-6 text-cream ring-1 ring-cream/10 transition-transform duration-500 ease-out max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-[24px] md:inset-y-0 md:right-0 md:w-[440px] md:p-10 ${open ? "translate-x-0 translate-y-0" : "max-md:translate-y-full md:translate-x-full"}`}
       >
         <div className="flex items-center justify-between">
           <h3 className="font-display text-[40px] uppercase leading-none">{title}</h3>
-          <button type="button" onClick={onClose} tabIndex={open ? 0 : -1} aria-label="Close" className="grid size-10 place-items-center rounded-full ring-1 ring-cream/30">
+          <button type="button" onClick={onClose} tabIndex={open ? 0 : -1} aria-label="Close" className="grid size-11 place-items-center rounded-full ring-1 ring-cream/30">
             ✕
           </button>
         </div>

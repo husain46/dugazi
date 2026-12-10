@@ -13,12 +13,24 @@ uniform vec2 uRes;       // CSS px
 uniform float uTime, uP;
 uniform sampler2D uText; // r = POLYESTER, g = COTTON
 uniform sampler2D uKnit, uNoise;
+uniform float uStep; // one render pixel in CSS px (1 / dpr)
 varying vec2 vUv;
 
 // ---- polyester: glossy synthetic folds, oily iridescence ----
+// bilinear noise has a kinked slope at every texel, which the fold normals turn into visible tiles: B-spline
+// (bicubic) sampling from 4 bilinear taps keeps the slope continuous
+vec4 smoothNoise(vec2 uv) {
+  vec2 t = uv * ${TEX}. - .5, f = fract(t), i = t - f, f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (1. - 3. * f + 3. * f2 - f3) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6.;
+  vec2 w2 = (1. + 3. * f + 3. * f2 - 3. * f3) / 6., w3 = f3 / 6.;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (i - 1. + w1 / g0 + .5) / ${TEX}., h1 = (i + 1. + w3 / g1 + .5) / ${TEX}.;
+  return g0.y * (g0.x * texture2D(uNoise, h0) + g1.x * texture2D(uNoise, vec2(h1.x, h0.y)))
+       + g1.y * (g0.x * texture2D(uNoise, vec2(h0.x, h1.y)) + g1.x * texture2D(uNoise, h1));
+}
 float folds(vec2 px) {
   vec2 p = px * .004;
-  p += (texture2D(uNoise, p * .11 + vec2(uTime * .004, 0.)).rg - .5) * 3.2; // slow organic warp
+  p += (smoothNoise(p * .11 + vec2(uTime * .004, 0.)).rg - .5) * 3.2; // slow organic warp
   float h = sin(p.x * 1.7 + p.y * .6 + uTime * .15) * .5
           + sin(p.y * 2.3 - p.x * .9 - uTime * .11) * .35
           + sin((p.x + p.y) * 3.7 + uTime * .2) * .15;
@@ -65,7 +77,9 @@ void main() {
   float near = 1. - smoothstep(0., w, max(d, 0.));
   vec2 sag = vec2(0., near * near * 14.);
   float hgt = folds(px - sag);
-  vec2 dh = vec2(dFdx(hgt), dFdy(hgt)); // outside the branch (derivatives inside branches are undefined)
+  // slope by finite differences (dFdx is one value per 2×2 pixel quad: blocky at low DPR)
+  // (one render pixel apart, y up like dFdy, so the lighting is unchanged)
+  vec2 dh = vec2(folds(px - sag + vec2(uStep, 0.)), folds(px - sag - vec2(0., uStep))) - hgt;
   vec3 col;
   if (d > 0.) {
     col = polyester(texture2D(uText, vUv - sag / uRes).r, hgt, dh);
@@ -132,6 +146,7 @@ function build(dpr: number, state: { p: number; still: boolean }, knitBytes: Uin
     uText: { value: tex },
     uKnit: { value: knit },
     uNoise: { value: noise },
+    uStep: { value: 1 / dpr },
   };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG }));
   mesh.frustumCulled = false;

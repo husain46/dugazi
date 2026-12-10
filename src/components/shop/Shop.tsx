@@ -41,6 +41,8 @@ export default function Shop({ items }: { items: RailItem[] }) {
   const [sort, setSort] = useState<SortId>("featured");
   const [sheet, setSheet] = useState(false);
   const [per, setPer] = useState(7);
+  // the server can't know the width: phones (2 per rail) keep the rails hidden until measured, so nothing jumps
+  const [measured, setMeasured] = useState(false);
   const root = useRef<HTMLElement>(null);
   const flip = useRef<Flip.FlipState | null>(null);
 
@@ -62,10 +64,13 @@ export default function Shop({ items }: { items: RailItem[] }) {
 
   useLayoutEffect(() => {
     const el = root.current!;
-    const ro = new ResizeObserver(() => {
+    const fit = () => {
       const w = el.querySelector<HTMLElement>("[data-rails]")!.clientWidth;
       setPer(w < 640 ? 2 : Math.max(3, Math.min(8, Math.floor(w / 170))));
-    });
+      setMeasured(true);
+    };
+    fit(); // before the first paint after hydration
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -97,7 +102,7 @@ export default function Shop({ items }: { items: RailItem[] }) {
   };
 
   const chip = (on: boolean) =>
-    `shrink-0 rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-cream/60 ${
+    `shrink-0 rounded-full px-4 py-2 font-mono max-lg:min-h-11 text-[11px] uppercase tracking-[0.16em] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-cream/60 ${
       on ? "bg-cream text-burgundy" : "text-cream/75 ring-1 ring-cream/20 hover:text-cream hover:ring-cream/50"
     }`;
 
@@ -150,7 +155,7 @@ export default function Shop({ items }: { items: RailItem[] }) {
               ))}
             </select>
           </label>
-          <button type="button" onClick={() => setSheet(true)} className="shrink-0 rounded-full bg-cream/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] md:hidden">
+          <button type="button" onClick={() => setSheet(true)} className="min-h-11 shrink-0 rounded-full bg-cream/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors hover:bg-cream/20 md:hidden">
             Sort
           </button>
         </div>
@@ -167,7 +172,7 @@ export default function Shop({ items }: { items: RailItem[] }) {
       </div>
 
       {/* rails */}
-      <div data-rails className="relative mx-4 mt-10 md:mx-[4vw] md:mt-14" aria-live="polite">
+      <div data-rails className={`relative ${measured ? "" : "max-[671px]:invisible"} mx-4 mt-10 md:mx-[4vw] md:mt-14`} aria-live="polite">
         <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-cream/50">
           {shown.length ? `${String(shown.length).padStart(2, "0")} on the rail` : ""}
         </p>
@@ -191,7 +196,7 @@ export default function Shop({ items }: { items: RailItem[] }) {
         <div
           role="dialog"
           aria-label="Sort"
-          className={`absolute inset-x-0 bottom-0 rounded-t-[24px] bg-[#1d0e10] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3 ring-1 ring-cream/10 transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${sheet ? "translate-y-0" : "translate-y-full"}`}
+          className={`absolute inset-x-0 bottom-0 rounded-t-[24px] bg-[#1d0e10] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3 ring-1 ring-cream/10 transition-transform duration-500 ease-out ${sheet ? "translate-y-0" : "translate-y-full"}`}
         >
           <span aria-hidden className="mx-auto block h-1 w-10 rounded-full bg-cream/25" />
           <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.22em] text-cream/55">Sort by</p>

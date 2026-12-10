@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -30,7 +31,7 @@ export default function SectionHeading({
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     if (!root.current || !title.current || reducedMotion()) return;
     const ctx = gsap.context(() => {
       const trigger = { trigger: root.current, start: "top 85%", once: true };
@@ -52,7 +53,7 @@ export default function SectionHeading({
       });
     }, root);
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
     <div ref={root} className={`${align === "center" ? "text-center" : ""} ${className}`}>

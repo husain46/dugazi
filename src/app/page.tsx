@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Hero from "@/components/home/Hero";
 import Manifesto from "@/components/home/Manifesto";
 import OnlyCotton from "@/components/home/cotton/OnlyCotton";
@@ -39,25 +40,47 @@ export default async function Home() {
         />
         <Manifesto />
       </div>
-      <Walkup
-        media={publicJson<WalkupMedia>("/assets/walkup/frames.json", { clips: {}, lineup: null })}
-        photos={looks.map((l) => ({ top: asset(photoPath(l.top)), bottom: asset(photoPath(l.bottom)) }))}
-      />
-      <OnlyCotton model={asset("/assets/cotton/model.webp") ?? "/assets/walkup/model-1-end.jpg"} />
-      <PolyesterMelt />
-      <WhyDugazi />
-      <MakeOutfit
-        pieces={lookPieces.filter((p) => asset(cutoutPath(p)))}
-        shots={outfitShots()}
-      />
-      <TheRail items={await railItems()} />
-      <FloatingTee src={asset("/assets/tee/gandaberunda.webp") ?? "/assets/products/extra-gandaberunda-tee.jpg"} />
-      <DropFilm />
-      <SeenOn
-        reel={asset("/assets/film/reel-1.mp4") ? { src: "/assets/film/reel-1.mp4", poster: asset("/assets/film/reel-1.jpg") ?? "/assets/film/hero.jpg" } : null}
-        stills={["/assets/models/real-1.jpg", "/assets/film/hero.jpg"].filter((p) => asset(p))}
-      />
-      <DzCircle />
+      {/* one boundary per scene: React hydrates (and commits effects for) each separately, yielding between them,
+          instead of one long main-thread task for the whole page */}
+      <Suspense>
+        <Walkup
+          media={publicJson<WalkupMedia>("/assets/walkup/frames.json", { clips: {}, lineup: null })}
+          photos={looks.map((l) => ({ top: asset(photoPath(l.top)), bottom: asset(photoPath(l.bottom)) }))}
+        />
+      </Suspense>
+      <Suspense>
+        <OnlyCotton model={asset("/assets/cotton/model.webp") ?? "/assets/walkup/model-1-end.jpg"} />
+      </Suspense>
+      <Suspense>
+        <PolyesterMelt />
+      </Suspense>
+      <Suspense>
+        <WhyDugazi />
+      </Suspense>
+      <Suspense>
+        <MakeOutfit
+          pieces={lookPieces.filter((p) => asset(cutoutPath(p)))}
+          shots={outfitShots()}
+        />
+      </Suspense>
+      <Suspense>
+        <TheRail items={await railItems()} />
+      </Suspense>
+      <Suspense>
+        <FloatingTee src={asset("/assets/tee/gandaberunda.webp") ?? "/assets/products/extra-gandaberunda-tee.jpg"} />
+      </Suspense>
+      <Suspense>
+        <DropFilm />
+      </Suspense>
+      <Suspense>
+        <SeenOn
+          reel={asset("/assets/film/reel-1.mp4") ? { src: "/assets/film/reel-1.mp4", poster: asset("/assets/film/reel-1.jpg") ?? "/assets/film/hero.jpg" } : null}
+          stills={["/assets/models/real-1.jpg", "/assets/film/hero.jpg"].filter((p) => asset(p))}
+        />
+      </Suspense>
+      <Suspense>
+        <DzCircle />
+      </Suspense>
     </main>
   );
 }

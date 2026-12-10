@@ -98,7 +98,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
     if (p.shot !== shotId) {
       const was = shotEl(p.shot);
       const now = shotEl(shotId);
-      if (was) gsap.to(was, { autoAlpha: 0, scale: 1.03, x: -d * 36, duration: 0.5, ease: "power2.in", overwrite: true });
+      if (was) gsap.to(was, { autoAlpha: 0, scale: 1.03, x: -d * 36, duration: 0.35, ease: "power2.out", overwrite: true });
       if (now)
         gsap.fromTo(now, { autoAlpha: 0, scale: 0.95, x: d * 36 }, { autoAlpha: 1, ...rest, duration: 0.9, delay: was ? 0.22 : 0.12, ease: "expo.out", overwrite: true });
     }
@@ -108,11 +108,11 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
     if (flatWas !== flatNow)
       gsap.to(flat.current, flatNow
         ? { autoAlpha: 1, scale: 1, startAt: { scale: 0.96 }, duration: 0.7, delay: 0.15, ease: "expo.out", overwrite: true }
-        : { autoAlpha: 0, scale: 1.02, duration: 0.4, delay: mode === "empty" ? 0.25 : 0, ease: "power2.in", overwrite: true });
+        : { autoAlpha: 0, scale: 1.02, duration: 0.3, delay: mode === "empty" ? 0.25 : 0, ease: "power2.out", overwrite: true });
     if ((p.mode === "empty") !== (mode === "empty"))
       gsap.to(empty.current, mode === "empty"
         ? { autoAlpha: 1, y: 0, startAt: { y: 14 }, duration: 0.8, delay: 0.35, ease: "expo.out", overwrite: true }
-        : { autoAlpha: 0, y: -10, duration: 0.3, ease: "power2.in", overwrite: true });
+        : { autoAlpha: 0, y: -10, duration: 0.22, ease: "power2.out", overwrite: true });
 
     const f = flip.current;
     flip.current = null;
@@ -251,7 +251,6 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
         key={k}
         type="button"
         aria-pressed={on}
-        aria-label={`${pr.name}, ${p.colour}, ${formatPrice(pr.price)}`}
         onClick={(e) => pick(p, e)}
         className={`group block text-left outline-none ${size === "row" ? "w-[42vw] max-w-[168px] shrink-0 snap-start" : "w-full"}`}
       >
@@ -280,7 +279,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
         </span>
         <span className="mt-2.5 block truncate text-[12px] font-semibold uppercase tracking-[0.1em]">{pr.name}</span>
         <span className="mt-0.5 flex items-baseline justify-between gap-2 font-mono text-[11px]">
-          <span className="truncate text-cream/55">{p.colour}</span>
+          <span className="truncate text-cream/70">{p.colour}</span>
           <span>{formatPrice(pr.price)}</span>
         </span>
       </button>
@@ -302,7 +301,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
       ref={root}
       id="make-your-outfit"
       aria-labelledby="outfit-title"
-      className="outfit relative z-[1] -mt-8 overflow-x-clip rounded-t-[32px] bg-burgundy pb-11 pt-[clamp(88px,8vw,112px)] text-cream md:pb-28"
+      className="cv-flow outfit relative z-[1] -mt-8 overflow-x-clip rounded-t-[32px] bg-burgundy pb-11 pt-[clamp(88px,8vw,112px)] text-cream md:pb-28"
     >
       <Grain absolute opacity={0.06} />
       <div className="mx-auto max-w-[1400px] px-4 md:px-10">
@@ -433,7 +432,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
             {/* flat-lay (pairs we haven't shot, or a single piece): the product cut-outs, stacked like an outfit */}
             <div ref={flat} className="invisible absolute inset-0">
               <div className="absolute bottom-[7%] left-1/2 aspect-[62/100] h-[84%] -translate-x-1/2">
-                <div className={`absolute inset-x-0 top-[40%] h-[58%] rotate-[1.5deg] transition-[translate,scale] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] ${only ? "-translate-y-[30%] scale-[1.08]" : ""}`}>
+                <div className={`absolute inset-x-0 top-[40%] h-[58%] rotate-[1.5deg] transition-[translate,scale] duration-700 ease-out ${only ? "-translate-y-[30%] scale-[1.08]" : ""}`}>
                   {bottoms.map((p) => (
                     <div key={keyOf(p)} data-piece={keyOf(p)} className="invisible absolute inset-0 flex justify-center">
                       <Image
@@ -448,7 +447,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
                     </div>
                   ))}
                 </div>
-                <div className={`absolute inset-x-0 top-[1%] h-[46%] -rotate-[2.5deg] transition-[translate,scale] duration-700 ease-[cubic-bezier(.2,.7,.2,1)] ${only ? "translate-y-[42%] scale-[1.22]" : ""}`}>
+                <div className={`absolute inset-x-0 top-[1%] h-[46%] -rotate-[2.5deg] transition-[translate,scale] duration-700 ease-out ${only ? "translate-y-[42%] scale-[1.22]" : ""}`}>
                   {tops.map((p) => (
                     <div key={keyOf(p)} data-piece={keyOf(p)} className="invisible absolute inset-0 flex justify-center">
                       <Image
@@ -522,7 +521,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
           ).map(([label, list]) => (
             <div key={label} className="mt-6">
               <p className="mb-3 flex justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-cream/70">
-                {label} <span className="text-cream/40">{String(list.length).padStart(2, "0")}</span>
+                {label} <span className="text-cream/75">{String(list.length).padStart(2, "0")}</span>
               </p>
               <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
                 {list.map((p) => tile(p, "row"))}
@@ -556,7 +555,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
                   <dd className="flex min-w-0 items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] md:mt-1 md:text-[14px]">
                     {p ? (
                       <>
-                        <Link href={`/product/${p.slug}`} data-cursor="View" className="truncate underline decoration-cream/0 underline-offset-4 transition-[text-decoration-color] hover:decoration-cream/60">
+                        <Link href={`/product/${p.slug}`} data-cursor="View" className="-my-[4px] truncate py-[4px] underline decoration-cream/0 underline-offset-4 transition-[text-decoration-color] hover:decoration-cream/60">
                           {productOf(p).name}
                         </Link>
                         <span className="shrink-0 font-mono text-[11px] font-normal normal-case tracking-normal text-cream/60 md:text-[12px]">{formatPrice(productOf(p).price)}</span>
@@ -581,7 +580,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
               title={!topPiece || !bottomPiece ? "Pick a top and a bottom" : undefined}
               className="group relative h-12 shrink-0 overflow-hidden rounded-full bg-cream px-5 text-[12px] font-semibold uppercase tracking-[0.14em] text-burgundy outline-none transition-[transform,opacity] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-cream focus-visible:ring-offset-2 focus-visible:ring-offset-burgundy disabled:pointer-events-none disabled:opacity-35 md:h-14 md:px-8 md:text-[13px]"
             >
-              <span aria-hidden className="absolute inset-0 translate-y-[101%] bg-wine transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover:translate-y-0" />
+              <span aria-hidden className="absolute inset-0 translate-y-[101%] bg-wine transition-transform duration-500 ease-in-out group-hover:translate-y-0" />
               <span className="relative transition-colors duration-500 group-hover:text-cream">Add full look</span>
             </button>
           </div>

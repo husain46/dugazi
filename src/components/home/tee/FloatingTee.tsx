@@ -9,6 +9,7 @@ import { scrub } from "@/components/SmoothScroll";
 import { dprCap, hasWebGL, mountGL } from "@/lib/gl";
 import { lowEnd, reducedMotion } from "@/lib/motion";
 import type { TeeState } from "./tee";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -23,19 +24,23 @@ export default function FloatingTee({ src }: { src: string }) {
   const callout = useRef<HTMLDivElement>(null);
   const [flat, setFlat] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const toFlat = () => setFlat(true);
     if (reducedMotion() || lowEnd() || !hasWebGL()) return toFlat();
 
     // the callout tracks the print in 3D (set straight on the element: no React work per frame)
     const tag = callout.current!;
+    const last = { t: "", o: "" };
     const state: TeeState = {
       p: 0,
       still: false,
+      // only write what changed: an unchanged frame then costs the page nothing (will-change on both = no repaint)
       onPrint: (x, y, facing) => {
-        tag.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-        tag.style.opacity = String(gsap.utils.clamp(0, 1, (facing - 0.9) * 12));
+        const t = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        const o = String(Math.round(gsap.utils.clamp(0, 1, (facing - 0.9) * 12) * 100) / 100);
+        if (t !== last.t) tag.style.transform = last.t = t;
+        if (o !== last.o) tag.style.opacity = last.o = o;
       },
     };
     const gl = mountGL(
@@ -57,10 +62,10 @@ export default function FloatingTee({ src }: { src: string }) {
       st.kill();
       gl.destroy();
     };
-  }, [src]);
+  }), [src]);
 
   return (
-    <section ref={root} id="floating-tee" aria-labelledby="tee-title" className="relative overflow-hidden bg-[#2a0610] text-cream">
+    <section ref={root} id="floating-tee" aria-labelledby="tee-title" className="cv-flow relative overflow-hidden bg-[#2a0610] text-cream">
       {/* the room: back wall, one warm spotlight from above, floor with a glow under the tee */}
       <div aria-hidden className="absolute inset-0">
         <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_var(--tee-x)_38%,#6b0b22_0%,#3d0713_45%,#1c0309_100%)] [--tee-x:50%] md:[--tee-x:64%]" />
@@ -96,7 +101,7 @@ export default function FloatingTee({ src }: { src: string }) {
             )}
           </div>
           {!flat && (
-            <div ref={callout} aria-hidden className="pointer-events-none absolute left-0 top-0 opacity-0 will-change-transform">
+            <div ref={callout} aria-hidden className="pointer-events-none absolute left-0 top-0 opacity-0 [will-change:transform,opacity]">
               <span className="absolute left-0 top-0 size-2 -translate-1/2 rounded-full bg-cream shadow-[0_0_0_4px_rgb(255_243_214/0.18)]" />
               {/* up-right on desktop; mirrored up-left on phones so the label stays on screen */}
               <span className="absolute left-1 top-0 h-px w-[clamp(64px,9vw,150px)] origin-left -rotate-[24deg] bg-cream/70 max-md:-rotate-[156deg]" />

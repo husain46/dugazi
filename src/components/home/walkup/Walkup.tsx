@@ -13,6 +13,7 @@ import { createFrameStore, loadPic, type Pic } from "./frames";
 import Lineup, { Thumb, type Piece } from "./Lineup";
 import { createRenderer, EXIT, LINEUP, LINEUP_AT, lookAt, SEG, TOTAL, type Layout, type Rect, type Settle } from "./scene";
 import { useLive } from "@/lib/useLive";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -54,7 +55,7 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
     })),
   );
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const st = stage.current!;
     const cv = canvas.current!;
@@ -86,8 +87,9 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
       queue();
     };
     // decoded-frame budget: desktop ~320 MB (more than a whole look, so it decodes ahead and evicts only behind),
-    // phones ~58 MB
-    const store = createFrameStore({ base: dir, counts, budget: mobile ? 40 : 96, onChange: changed });
+    // phones ~58 MB. Desktop starts the next look at 20% (its bigger frames need the head start to be decoded before
+    // he walks up; at 50% a 1920 screen dropped to ~46 fps on the hand-over), phones at half way.
+    const store = createFrameStore({ base: dir, counts, budget: mobile ? 40 : 96, nextAt: mobile ? 0.5 : 0.2, onChange: changed });
     const r = createRenderer(cv, {
       looks: FIGS,
       begin: store.begin,
@@ -229,7 +231,7 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
       ctx.revert();
       cleanup();
     };
-  }, [media]);
+  }, "200% 0px 200% 0px"), [media]);
 
   return (
     // The section is as tall as the scroll it takes; the stage sticks to the screen meanwhile (no JS pin:
@@ -238,7 +240,7 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
       ref={root}
       id="walkup"
       aria-label="The walk-up — Record 03 lineup"
-      className="relative h-(--walk-m) bg-nero motion-reduce:h-svh md:h-(--walk-d)"
+      className="cv relative h-(--walk-m) bg-nero motion-reduce:h-svh md:h-(--walk-d)"
       style={{ "--walk-m": `${(1 + TOTAL * SCROLL.mobile) * 100}svh`, "--walk-d": `${(1 + TOTAL * SCROLL.desktop) * 100}svh` } as CSSProperties}
     >
       <div ref={stage} className="sticky top-0 h-svh overflow-hidden">

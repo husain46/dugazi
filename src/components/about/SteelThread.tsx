@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Grain from "@/components/Grain";
 import { DZ_PATHS } from "@/components/ui/Logo";
 import { reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,7 +25,7 @@ const span = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
 export default function SteelThread() {
   const root = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const q = <T extends Element>(s: string) => [...el.querySelectorAll<T>(s)];
     const steel = STROKES.map((_, i) => q<SVGPathElement>(`[data-steel="${i}"]`));
@@ -79,7 +80,7 @@ export default function SteelThread() {
     apply(0);
     const st = ScrollTrigger.create({ trigger: el, start: "top top", end: "bottom bottom", scrub: true, onUpdate: (s) => apply(s.progress) });
     return () => st.kill();
-  }, []);
+  }), []);
 
   return (
     <section ref={root} aria-labelledby="steel-title" className="relative h-[260svh] bg-nero text-cream motion-reduce:h-auto max-md:h-[210svh]">

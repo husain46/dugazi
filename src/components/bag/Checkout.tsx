@@ -8,7 +8,7 @@ import { layer, useDialog } from "@/lib/useDialog";
 import { useBag, usePanel, useSubtotal } from "@/store/bag";
 import { PieceImage, PriceTicker } from "./PieceImage";
 
-const ease = "ease-[cubic-bezier(.2,.9,.1,1)] motion-reduce:transition-none";
+const ease = "ease-drawer motion-reduce:transition-none";
 /** Rise-in for the checkout's parts; `after` staggers them (ms after the screen opens, none on close). */
 const rise = (open: boolean) => `transition-[opacity,translate] duration-[900ms] ${ease} ${open ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`;
 const after = (open: boolean, ms: number) => ({ transitionDelay: open ? `${ms}ms` : "0ms" });

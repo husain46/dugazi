@@ -90,7 +90,7 @@ export default function Search({ catalog }: { catalog: RailItem[] }) {
         className={`absolute inset-0 flex flex-col bg-[radial-gradient(110%_80%_at_75%_0%,#9a1230_0%,var(--color-burgundy)_42%,var(--color-wine)_100%)] text-cream transition-opacity duration-500 motion-reduce:transition-none ${open ? "opacity-100" : "opacity-0"}`}
       >
         <div
-          className={`mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-5 transition-[translate] duration-[700ms] ease-[cubic-bezier(.2,.9,.1,1)] motion-reduce:transition-none md:px-10 ${open ? "translate-y-0" : "-translate-y-6"}`}
+          className={`mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-5 transition-[translate] duration-[700ms] ease-drawer motion-reduce:transition-none md:px-10 ${open ? "translate-y-0" : "-translate-y-6"}`}
           style={{ minHeight: 0 }}
         >
           <div className="flex items-center justify-between pt-4 md:pt-7">
@@ -136,14 +136,14 @@ export default function Search({ catalog }: { catalog: RailItem[] }) {
               <button
                 type="button"
                 onClick={() => (type(""), input.current?.focus())}
-                className="mb-4 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-cream/60 transition-colors hover:text-cream md:mb-7"
+                className="tap mb-4 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-cream/60 transition-colors hover:text-cream md:mb-7"
               >
                 Clear
               </button>
             )}
           </div>
 
-          <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+          <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
             {CHIPS.map((c) => {
               const on = norm(q) === norm(c);
               return (
@@ -152,7 +152,7 @@ export default function Search({ catalog }: { catalog: RailItem[] }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => (type(on ? "" : c), input.current?.focus({ preventScroll: true }))}
-                  className={`h-9 shrink-0 rounded-full px-4 font-mono text-[11px] uppercase tracking-[0.16em] ring-1 transition-colors duration-300 ${on ? "bg-cream text-burgundy ring-cream" : "ring-cream/30 hover:ring-cream"}`}
+                  className={`h-11 shrink-0 rounded-full px-4 font-mono text-[11px] uppercase tracking-[0.16em] ring-1 md:h-9 transition-colors duration-300 ${on ? "bg-cream text-burgundy ring-cream" : "ring-cream/30 hover:ring-cream"}`}
                 >
                   {c}
                 </button>

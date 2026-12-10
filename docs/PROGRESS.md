@@ -14,8 +14,8 @@
 - [x] 10 — Bag + search
 - [x] 11 — Floating tee, drop film, seen on, DZ Circle, footer
 - [x] 12 — Drop film polish + About + Drop page
-- [ ] 13 — Swap in real assets
-- [ ] 14 — Mobile, speed, polish
+- [x] 13 — Swap in real assets (nothing new arrived; audit + table in ASSETS.md)
+- [x] 14 — Mobile, speed, polish
 - [ ] 15 — Deploy + final QA
 
 ## 00 — Setup (done)
@@ -243,6 +243,56 @@ Checked (production build, headless Chrome, GPU) at 1440 and 390 (+ reduced moti
 | Drop film, whole playback | 57.9 (cotton 53 at replay start, rest 57–60) | 60 | 47.6 |
 | /about scroll, warm | 60 per section (values card entrance 50) | 57.7 | 50.4 |
 
+## 13 + 14 — Final assets, mobile, speed, polish (done, 2026-12-11)
+**Assets (13).** No new files since prompt 12, so nothing to swap. Audit: 87 images, all compressed JPG/WebP, none over 350 KB, no layout shift anywhere (CLS 0). Found / placeholder table in `docs/ASSETS.md` §2c.
+
+**Fixes**
+| Area | Fix |
+|---|---|
+| First-visit particle hitch (cotton) | `mountGL({ warm })` builds the context + compiles shaders early, while the visitor pauses scrolling (requestIdleCallback), so the first activation no longer stalls |
+| Desktop hover lag (cursor) | Cursor dot + bubble are their own layers (`will-change`): a mouse move is a compositor-only transform. Floating-tee callout the same; it writes only changed values |
+| Walk-up at 1920 | Desktop starts loading the next look at 20% (was 50%): 47 → 52 fps, janky frames 48 → 13 per walk at 1920 |
+| Product page LCP | Frame 1 of the turn is server-rendered as a poster, placed by CSS exactly where the canvas draws it: the model shows before any JS (was a black stage) and is the LCP image |
+| Product page idle CPU | Price-tag drop-in and idle sway split onto two elements (both on the compositor); buy-view hotspot pulses pause off screen |
+| Load work | `lib/near.ts`: below-the-fold effects (GSAP, canvases, about scenes, marquees) set up only when near the viewport. `content-visibility` on off-screen scenes (`.cv` / `.cv-flow`), with a guard that re-measures ScrollTrigger if a real height lands above a trigger. Suspense boundary per scene, so hydration commits in smaller tasks. `Intl.NumberFormat` cached (`formatPrice`). Preloader needle uses a lookup table, the counter is an odometer (no relayout, no LCP candidate) |
+| Preloader | Plays on the home page only: a deep link to a product / shop page goes straight to it |
+| Drop film never started after a jump | One-GL-context rule: a neighbour that was only *near* could take the context from the scene on the centre line. The centre scene now keeps it (6/6 jumps play; was 3/6) |
+| `/#dz-circle` did nothing on load | `SmoothScroll` aligns to the hash on load, in-page anchor clicks and client navigations, and holds it while heights settle (stops on user scroll) |
+| Polyester melt looked tiled/pixelated | Fold normals came from `dFdx` on bilinear noise (one value per 2×2 quad, kinked at every texel). Now B-spline bicubic noise + finite differences: smooth gloss at every size |
+| DZ Circle email field 22 px tall on phones | `flex-1` in a column was overriding `h-13`: now 52 px |
+| PDP zoom caption cut off at 390 | Right-anchored on phones |
+| Tap targets < 44 px (390) | `.tap` utility (invisible centred 44 px hit area, no visual change) on header logo, GSM ticks, hotspots, buy-view links + Add, bag rows (size chips, qty, remove, Add), search Clear; real 44 px on sound toggle, film controls, shop + search chips, Sort, sheet close buttons, GSM slider. QA script: 0 left |
+| Search chips clipped | Ring cut by the scroll row: row padded |
+| Accessibility | Label-in-name fixed (outfit tiles + "Coming to the rail" cards named by their visible text); low-contrast hints / counts / timers raised |
+| Polish | One easing vocabulary: `--ease-out` (0.23,1,0.32,1), `--ease-in-out` (0.77,0,0.175,1), `--ease-drawer` (0.32,0.72,0,1) in `@theme`; 8 ad-hoc curves replaced. No `ease-in` on UI (exits now ease-out and faster than entrances). Press state on every button (3% dip, base layer; the main Button 160 ms). `touch-action: manipulation`, no tap highlight. Cursor bubble grows from the dot, not from scale 0 |
+| Reduced motion | Site-wide net: keyframes finish instantly, transitions stay (fades still read). Checked every page at 1440 + 390: no looping animation, no console errors |
+| SEO | Title template (`%s — DUGAZI`) + description per page (products: name, GSM, fit, colours, ₹, drop). Open Graph + Twitter card: `app/opengraph-image.jpg` (burgundy, DZ mark, "Only cotton allowed.", 46 KB). Favicon (16/32/48 ico) + `icon.svg` + `apple-icon.png` from the DZ mark (replaced the Next default). `robots.txt` (disallows /lab) + `sitemap.xml` (4 pages + 13 products). `metadataBase` = Vercel production URL when deployed. Theme colour burgundy |
+
+**QA** — 1440, 1920, 390 on /, /shop, 3 product pages, /about, /drop, bag (empty + added), search, mobile menu: 0 console errors, no horizontal scroll, no broken images, tap targets clean. Contact sheets + every screen in `_refs/screens/p14/qa/` (`sheet-<w>_<page>.jpg`), bag/search/menu `bag-*`, `search-*`, `menu-390`, reduced motion `rm-*`, melt `melt-*`, SSR (no JS) `ssr-*`. Scripts: `_refs/audit-tools/p14-*.mjs`, `lh.mjs`, `sheet.py`.
+
+**Lighthouse mobile (simulated, this machine)** — before → after (home + Rugby PDP: median of 3)
+| Page | Before | After | LCP | TBT | CLS |
+|---|---|---|---|---|---|
+| / | 62 | **66** (65–70) | 5.0 s | 420–650 ms | 0 |
+| /product/heritage-rugby-polo | 44 | **67** (56–74) | 4.4 s | 420–2,280 ms | 0 |
+| /product/osseous-tee | 53 | 51 | 5.6 s | 1,640 ms | 0 |
+| /shop | 54 | 60 | 4.2 s | 1,360 ms | 0 |
+| /about | 76 | 67 | 4.6 s | 620 ms | 0 |
+| /drop | 67 | 71 | 4.9 s | 430 ms | 0 |
+SEO 100 and best practices 96–100 everywhere; accessibility 100 on all pages but home (93 → fixes above). **The ≥80 target is not met on this machine.** Single runs swing ±10 (PDP TBT 420 → 2,280 ms between identical runs). This box has a benchmark index of ~900–1000 (Lighthouse's 4× CPU throttle assumes a faster one) and a stray `cmd.exe` (PID 11392, not ours) has held one core at 100% for two days. What's left in the score is framework + GSAP JS (~280 KB gzip on home) and Windows text layout (two full-page layouts before first paint); observed LCP is 0.7–0.9 s. Check with PageSpeed Insights on the Vercel deploy (prompt 15) before cutting features.
+
+**FPS (production, rAF)**
+| Section | 1440 | 1920 | 390 | 390 @4× CPU |
+|---|---|---|---|---|
+| Walk-up (scroll through) | 52 | 52 | — | — |
+| Only cotton / melt / Why DZ | 60 / 60 / 59 | — | — | — |
+| Rail idle / hover / drag | 60 / 58 / 60 (4×: 49 / 22 / 32) | — | — | — |
+| Product turn (Rugby / Osseous) | 53 / 60 (4×: 47 / 47) | — | 59 / 60 | 53 / 54 |
+| Floating tee | 52 | 58 | 59 | 53 (was 45) |
+| Drop film | 59 | 60 | 59 | 60 (was 50) |
+| Seen on / DZ Circle / footer chrome | 59 / 60 / 60 | 60 / 60 / 60 | 60 / 60 / 60 | 58 / 60 / 60 |
+| /about scroll | 56 | — | 45 | 47 |
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -263,16 +313,16 @@ Checked (production build, headless Chrome, GPU) at 1440 and 390 (+ reduced moti
 - Lineup hover cards + outfit builder add in size M (no size picker there); the size can be changed in the bag. Osseous card photo is the lifestyle shot.
 - `products/heavy-jogger.jpg` is a cut-out of the grey joggers from `walkup/model-5-end.jpg` on a matching brown backdrop (`_refs/audit-tools/jogger.py`). Replace it with a real studio shot.
 - Low-end rule (`liteScript` in `lib/motion.ts`): phones go lite at ≤4 cores, ≤4 GB or Save-Data. Desktops (fine pointer) only go lite at <4 threads or ≤2 GB, because a 4-thread laptop holds 60 fps with the full scene.
-- Walk-up, warm 1920 test (only the walk-up, frames given 6 s to load): this build is a little behind the old one (~46–58 fps vs ~54–60). The old build decoded all 360 frames up front. This one loads the next look while you scroll, to keep first load and memory low. Tested and ruled out: ImageBitmap vs `<img>`, studio fills, and eviction (budget 400 changed nothing). Revisit in prompt 14 (e.g. start the next look earlier on desktop).
+- Walk-up, warm 1920 test (only the walk-up, frames given 6 s to load): this build is a little behind the old one (~46–58 fps vs ~54–60). The old build decoded all 360 frames up front. This one loads the next look while you scroll, to keep first load and memory low. Tested and ruled out: ImageBitmap vs `<img>`, studio fills, and eviction (budget 400 changed nothing). **Prompt 14:** next look now starts at 20% on desktop: 52 fps at 1920.
 - Page weight after a full scroll went up (q90 frames for sharpness). First view went down 5×.
 
-- Cotton scene: the first activation on a cold browser can hitch ~0.6 s (ANGLE shader compile + context). Revisit in prompt 14 (e.g. start it a little earlier, or a smaller first frame).
+- Cotton scene: the first activation on a cold browser can hitch ~0.6 s (ANGLE shader compile + context). **Prompt 14:** context + shaders are warmed while the visitor pauses scrolling (`mountGL` `warm`).
 - Hero lens still uses a `sin()` hash; if seams ever show inside the lens, switch it to the integer hash used in `melt.ts`.
 - Outfit flat-lay uses **back views** (that's what the studio shots show) and the Heavy Jogger cut-out has a straight cropped waistband (temporary photo). The Osseous tee is cut from the lifestyle photo, so its left sleeve edge is straight where the arm was. Front studio shots will fix all three: drop them in `products/` and re-run `python scripts/prep.py outfit`.
 - Look models on the outfit stage are ~880px tall (that's the whole person in the 941px AI still), so a little soft on 2× screens at 1920. Higher-res end stills would fix it.
 - `textures.ts` (knit + noise) is the place for any future procedural cloth (prompt 07 melt/gradient, 09 product weave).
 
-- Rail/shop: desktop hover at 4× CPU is ~26 fps. The limit is page-wide (each cursor move makes a main frame; Layerize/Commit ~3 ms on this long page), not the rail; phones have no cursor and hold 60. Revisit in prompt 14 (fewer layers page-wide, maybe sleep the gsap ticker when idle).
+- Rail/shop: desktop hover at 4× CPU is ~26 fps. The limit is page-wide (each cursor move makes a main frame; Layerize/Commit ~3 ms on this long page), not the rail; phones have no cursor and hold 60. **Prompt 14:** cursor/callout layers made compositor-only; still ~22 fps hover at 4× CPU on desktop (1× holds 58). Open.
 - Rail + shop cut-outs are **back views** at 533×666 (the studio shots). Front, higher-res shots will look much better hanging.
 - Shop: the **Shorts** filter is always empty (no shorts in products.ts; `extra-cream-shorts.jpg` has no price). 7 products show "Coming to the rail" cards until their photos arrive.
 - Composites are made from 941px-tall AI stills (same softness as the looks). Rerun `python scripts/outfits.py` if the end frames change.
@@ -293,7 +343,7 @@ Checked (production build, headless Chrome, GPU) at 1440 and 390 (+ reduced moti
 - RECORD 03 date: set `DROP.date` in `src/data/drop.ts` (film title card + /drop countdown read it). Until then both say DATE TBC.
 - Drop film sparks: camera-facing streak quads (instanced) never showed on ANGLE/D3D11 and a debug variant failed to compile; stopped after 2 tries and switched to point sprites that draw the streak (looks the same, simpler shader).
 - Floating tee uses the one studio photo (the back), so it turns ±55° instead of a full 360°. A front photo would allow a full turn.
-- 390 at 4× CPU: tee ~45 fps, film ~50 fps. Revisit in prompt 14 if needed (e.g. fewer tee segments, lower film DPR on phones).
+- 390 at 4× CPU: tee ~45 fps, film ~50 fps. **Prompt 14:** now tee 53, film 60.
 - Headless test machine has 4 threads = a lite phone under `liteScript`; the p11 scripts fake 8 threads to test the full scenes on 390 (`LITE=1` for the real lite path).
 - `scripts/glyphs.py` reads Anton from the `.next` font cache by family name. When the licensed display font replaces Anton, point it at the new font and re-run it (and keep the extrusion/bevel values in `chrome.ts`).
 
@@ -301,10 +351,14 @@ Checked (production build, headless Chrome, GPU) at 1440 and 390 (+ reduced moti
 - About timeline copy to confirm with the client: "Record 02 — Born on the court" (from the IG bio next to RECORD 02), "Drop 01 — Where the rail began", "SS '26 — Light tees for the heat" (SS '26 pieces are the 180–220 GSM tees). 2005 = "The vision" (from the brief); no other dates.
 - /about Founder corner: "Mumbai · Est. 2025" and "Grew up in his father's metal workshop." come from the brief.
 - The existing `next dev` on :3000 (started in an earlier session) has stale HMR state and does not mount the drop film; restart `npm run dev`. Prompt 12 was checked on a fresh production build.
+- **Prompt 14:** Lighthouse mobile ≥80 not reached on this machine (home 66, Rugby PDP 67 median); see the 13 + 14 section. Measure on the Vercel deploy with PageSpeed Insights.
+- /about scroll on phones ~45 fps (several glass-blur scenes); /about Lighthouse single run 67 (76 before, within this machine's ±10 noise but worth a look).
+- The about timeline thread shows crisply through the glass cards at 1920 (behind the type); reads as intended, but a blur-backed card would hide it.
+- Hash links rely on `useHashAlign` (SmoothScroll); Lenis `anchors` stays off.
 - Values card entrance on /about drops to ~50 fps for its 1 s stagger (glass blur during the move), same as Why DZ.
 
 ## Assets still needed
-See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
+See `docs/ASSETS.md` → "Still missing". Prompt 13 found no new files; placeholders stay until these arrive (table in ASSETS.md §2c).
 - Creator permission + handle for `film/reel-1.mp4`; more reels `film/reel-2..n.mp4` for Seen on.
 - RECORD 03 drop date (→ `src/data/drop.ts`).
 - Umang's portrait `public/assets/about/umang.jpg` (real photo only).

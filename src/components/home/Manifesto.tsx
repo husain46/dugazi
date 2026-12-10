@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Marquee from "@/components/ui/Marquee";
 import { reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,7 +25,7 @@ const Line = ({ children, className = "" }: { children: ReactNode; className?: s
 export default function Manifesto() {
   const root = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     if (reducedMotion()) return;
     const q = gsap.utils.selector(el);
@@ -59,7 +60,7 @@ export default function Manifesto() {
       });
     }, el);
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
     <section ref={root} aria-labelledby="manifesto-title" className="relative z-10">

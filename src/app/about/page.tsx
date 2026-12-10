@@ -9,7 +9,7 @@ import Workshop from "@/components/about/Workshop";
 import { asset } from "@/lib/assets";
 
 export const metadata = {
-  title: "About — DUGAZI",
+  title: "About",
   description: "From his father's metal workshop to a Mumbai cotton label. Honestly made things are worth owning.",
 };
 

@@ -86,7 +86,7 @@ export default function BagDrawer({ catalog }: { catalog: RailItem[] }) {
         aria-modal="true"
         aria-labelledby="bag-title"
         tabIndex={-1}
-        className={`absolute flex flex-col overflow-hidden border border-cream/16 bg-[linear-gradient(165deg,rgb(134_6_38),rgb(84_9_24)_60%,rgb(58_6_17))] text-cream shadow-[-30px_0_80px_-30px_rgb(0_0_0/0.7)] outline-none transition-transform duration-[650ms] ease-[cubic-bezier(.2,.9,.1,1)] motion-reduce:transition-none max-md:inset-x-0 max-md:bottom-0 max-md:top-2 max-md:rounded-t-[22px] md:inset-y-3 md:right-3 md:w-[440px] md:rounded-[22px] md:bg-[linear-gradient(165deg,rgb(134_6_38/0.86),rgb(84_9_24/0.9)_60%,rgb(58_6_17/0.93))] md:backdrop-blur-[14px] ${
+        className={`absolute flex flex-col overflow-hidden border border-cream/16 bg-[linear-gradient(165deg,rgb(134_6_38),rgb(84_9_24)_60%,rgb(58_6_17))] text-cream shadow-[-30px_0_80px_-30px_rgb(0_0_0/0.7)] outline-none transition-transform duration-[650ms] ease-drawer motion-reduce:transition-none max-md:inset-x-0 max-md:bottom-0 max-md:top-2 max-md:rounded-t-[22px] md:inset-y-3 md:right-3 md:w-[440px] md:rounded-[22px] md:bg-[linear-gradient(165deg,rgb(134_6_38/0.86),rgb(84_9_24/0.9)_60%,rgb(58_6_17/0.93))] md:backdrop-blur-[14px] ${
           open ? "translate-x-0 translate-y-0" : "max-md:translate-y-full md:translate-x-[calc(100%+24px)]"
         }`}
       >
@@ -192,7 +192,7 @@ function Shipping({ open }: { open: boolean }) {
       </p>
       <div className="mt-2.5 h-[3px] overflow-hidden rounded-full bg-cream/12">
         <div
-          className={`h-full origin-left rounded-full bg-[linear-gradient(90deg,var(--color-tan),var(--color-cream))] transition-transform duration-[1100ms] ease-[cubic-bezier(.6,0,.2,1)] motion-reduce:transition-none ${open ? "scale-x-100 delay-300" : "scale-x-0"}`}
+          className={`h-full origin-left rounded-full bg-[linear-gradient(90deg,var(--color-tan),var(--color-cream))] transition-transform duration-[1100ms] ease-in-out motion-reduce:transition-none ${open ? "scale-x-100 delay-300" : "scale-x-0"}`}
         />
       </div>
       <p className="mt-2 text-[11.5px] text-cream/55">DUGAZI ships free on every order.</p>
@@ -215,14 +215,14 @@ function Row({ item, piece, i, open, onRemove }: { item: BagItem; piece: RailIte
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <Link href={`/product/${item.slug}`} className="block truncate text-[13px] font-semibold uppercase tracking-[0.06em]">
+            <Link href={`/product/${item.slug}`} className="-my-3 block truncate py-3 text-[13px] font-semibold uppercase tracking-[0.06em]">
               {piece.name}
             </Link>
             <p className="mt-0.5 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-cream/60">
               {item.colour} · {piece.gsm} GSM
             </p>
           </div>
-          <button type="button" onClick={onRemove} aria-label={`Remove ${piece.name}, size ${item.size}`} className="-mr-1.5 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-cream/55 transition-colors hover:bg-cream/10 hover:text-cream">
+          <button type="button" onClick={onRemove} aria-label={`Remove ${piece.name}, size ${item.size}`} className="tap -mr-1.5 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-cream/55 transition-colors hover:bg-cream/10 hover:text-cream">
             <svg aria-hidden width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5">
               <path d="M1 1l10 10M11 1L1 11" />
             </svg>
@@ -236,7 +236,7 @@ function Row({ item, piece, i, open, onRemove }: { item: BagItem; piece: RailIte
               role="radio"
               aria-checked={s === item.size}
               onClick={() => (setSize(i, s), tick())}
-              className={`h-7 min-w-8 rounded-full px-2 font-mono text-[10.5px] ring-1 transition-colors duration-300 ${s === item.size ? "bg-cream text-burgundy ring-cream" : "text-cream/75 ring-cream/22 hover:text-cream hover:ring-cream/70"}`}
+              className={`tap h-7 min-w-8 rounded-full px-2 font-mono text-[10.5px] ring-1 transition-colors duration-300 ${s === item.size ? "bg-cream text-burgundy ring-cream" : "text-cream/75 ring-cream/22 hover:text-cream hover:ring-cream/70"}`}
             >
               {s}
             </button>
@@ -266,7 +266,7 @@ function Row({ item, piece, i, open, onRemove }: { item: BagItem; piece: RailIte
 
 function QtyButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="grid size-8 place-items-center rounded-full transition-colors hover:bg-cream/10 disabled:opacity-30">
+    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="tap grid size-8 place-items-center rounded-full transition-colors hover:bg-cream/10 disabled:opacity-30">
       <svg aria-hidden width="11" height="11" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.5">
         {children}
       </svg>
@@ -296,7 +296,7 @@ function CompleteLook({ piece, size, look }: { piece: RailItem; size: string; lo
             useBag.getState().add({ slug: piece.slug, colour: piece.colour, size });
             void play("bag");
           }}
-          className="h-9 shrink-0 rounded-full bg-cream px-4 font-mono text-[10px] uppercase tracking-[0.16em] text-burgundy transition-transform active:scale-95"
+          className="tap h-9 shrink-0 rounded-full bg-cream px-4 font-mono text-[10px] uppercase tracking-[0.16em] text-burgundy transition-transform active:scale-95"
         >
           Add · {size}
         </button>

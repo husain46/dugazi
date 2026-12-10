@@ -180,7 +180,7 @@ export default function HeroLens({
     let visible = true;
     let t0 = performance.now();
 
-    const show = (v: number) => gsap.to(lens, { open: v, duration: v ? 0.9 : 0.5, ease: v ? "expo.out" : "power3.in", overwrite: true });
+    const show = (v: number) => gsap.to(lens, { open: v, duration: v ? 0.9 : 0.35, ease: v ? "expo.out" : "power3.out", overwrite: true });
     show(1);
 
     const onMove = (e: PointerEvent) => {

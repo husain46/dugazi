@@ -8,6 +8,7 @@ import { dprCap, hasWebGL, mountGL } from "@/lib/gl";
 import { lowEnd, reducedMotion } from "@/lib/motion";
 import type { FilmState } from "./film";
 import { createHum } from "./hum";
+import { near } from "@/lib/near";
 
 // mirrors film.ts T (kept here so the page doesn't load three for the captions)
 const END = 20.5;
@@ -45,7 +46,7 @@ export default function DropFilm({ id = "drop-film" }: { id?: string }) {
   const [ended, setEnded] = useState(false);
   const [sound, setSound] = useState(false);
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const el = root.current!;
     const toFlat = () => {
       el.setAttribute("data-title", "");
@@ -153,10 +154,10 @@ export default function DropFilm({ id = "drop-film" }: { id?: string }) {
       hum?.close();
       ctl.current = null;
     };
-  }, []);
+  }), []);
 
   const btn =
-    "pointer-events-auto inline-flex h-9 items-center gap-2 rounded-full border border-cream/20 px-3.5 font-mono text-[10px] uppercase tracking-[0.2em] text-cream/80 transition-[color,border-color,transform] duration-200 hover:border-cream/50 hover:text-cream active:scale-[0.97]";
+    "pointer-events-auto inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-cream/20 px-3.5 font-mono text-[10px] uppercase tracking-[0.2em] text-cream/80 transition-[color,border-color,transform] duration-200 hover:border-cream/50 hover:text-cream active:scale-[0.97]";
   const date = dropDate();
 
   return (
@@ -165,7 +166,7 @@ export default function DropFilm({ id = "drop-film" }: { id?: string }) {
       id={id}
       data-hide-header
       aria-labelledby={`${id}-title`}
-      className="film group/film relative h-svh min-h-[560px] overflow-hidden bg-black text-cream [--bar:76px] md:[--bar:max(104px,calc((100svh-100vw/2.39)/2))]"
+      className="cv film group/film relative h-svh min-h-[560px] overflow-hidden bg-black text-cream [--bar:76px] md:[--bar:max(104px,calc((100svh-100vw/2.39)/2))]"
     >
       {/* the window between the letterbox bars */}
       <div className="absolute inset-x-0 bottom-(--bar) top-(--bar) overflow-hidden bg-nero">
@@ -232,7 +233,7 @@ export default function DropFilm({ id = "drop-film" }: { id?: string }) {
           <div className="flex items-center justify-between gap-3">
             <span aria-hidden className="flex min-w-0 flex-col gap-1 font-mono text-[10px] uppercase tracking-[0.24em] text-cream/55">
               <span ref={caption}>01 — Cotton</span>
-              <span data-time className="tabular-nums text-cream/35 md:hidden">00:00 / 00:20</span>
+              <span data-time className="tabular-nums text-cream/60 md:hidden">00:00 / 00:20</span>
             </span>
             <div className="flex items-center gap-2">
               <button type="button" onClick={() => ctl.current?.toggle()} className={`${btn} ${ended ? "hidden" : ""}`} aria-label={paused ? "Play film" : "Pause film"}>

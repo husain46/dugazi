@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -22,7 +23,7 @@ export default function Marquee({
 }) {
   const track = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useEffect(() => near(track.current, () => {
     const el = track.current;
     if (!el || reducedMotion()) return;
 
@@ -57,7 +58,7 @@ export default function Marquee({
       gsap.ticker.remove(tick);
       st.kill();
     };
-  }, [speed]);
+  }), [speed]);
 
   const row = (hidden?: boolean) => (
     <div aria-hidden={hidden} className="flex shrink-0 items-center">

@@ -2,10 +2,10 @@
 export const SEEN = "dz-intro";
 
 /**
- * Inline <head> script: skip the preloader (via html.intro-seen) on repeat visits and for reduced motion, before
- * first paint. Lives here, not in Preloader.tsx: a "use client" export is only a client reference on the server.
+ * Inline <head> script: skip the preloader (via html.intro-seen) on repeat visits, for reduced motion and when the
+ * visit doesn't start on the home page (a product / shop deep link goes straight to the piece), before first paint. Lives here, not in Preloader.tsx: a "use client" export is only a client reference on the server.
  */
-export const preloaderScript = `try{if(sessionStorage.getItem("${SEEN}")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-seen")}catch(e){}`;
+export const preloaderScript = `try{if(location.pathname!=="/"||sessionStorage.getItem("${SEEN}")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-seen")}catch(e){}`;
 
 /** Fires once the preloader has opened (or was skipped). Hero animations wait for this. */
 let done = false;

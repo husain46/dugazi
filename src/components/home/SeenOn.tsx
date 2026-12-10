@@ -16,7 +16,7 @@ const LOOP = [3.2, 9.5] as const;
  */
 export default function SeenOn({ reel, stills }: { reel: { src: string; poster: string } | null; stills: string[] }) {
   return (
-    <section id="seen-on" aria-labelledby="seen-title" className="relative overflow-hidden bg-burgundy py-24 text-cream md:py-36">
+    <section id="seen-on" aria-labelledby="seen-title" className="cv-flow relative overflow-hidden bg-burgundy py-24 text-cream md:py-36">
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_70%,#9a0a2c_0%,transparent_70%)] opacity-60" />
       <div className="relative mx-auto max-w-[1400px] px-6 md:px-10">
         <SectionHeading eyebrow="Out there" sub="Born on the court." align="center">
@@ -103,7 +103,7 @@ function ReelCard({ src, poster }: { src: string; poster: string }) {
           aria-label="Creator reel: the Rugby Polo, worn out"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-[cubic-bezier(.23,1,.32,1)] group-hover/reel:scale-[1.03]"
+          className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover/reel:scale-[1.03]"
         />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(20_4_8/0.35),transparent_22%,transparent_60%,rgb(20_4_8/0.8))]" />
         <button

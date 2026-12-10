@@ -8,6 +8,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { products } from "@/data/products";
 import { finePointer, reducedMotion } from "@/lib/motion";
 import GsmSwatch from "./GsmSwatch";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -75,7 +76,7 @@ const pct = (g: number) => ((g - 180) / 100) * 100;
 /** One glass card: tilts toward the cursor (max 8°) with a light sweep; lifts on tap (touch). */
 export function Card({ i, title, line, icon }: { i: number; title: string; line: string; icon: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useEffect(() => near(ref.current, () => {
     const el = ref.current!;
     if (!finePointer() || reducedMotion()) return;
     const glare = el.querySelector<HTMLElement>("[data-glare]")!;
@@ -115,7 +116,7 @@ export function Card({ i, title, line, icon }: { i: number; title: string; line:
       el.removeEventListener("pointerleave", leave);
       gsap.killTweensOf([el, glare, sweep]);
     };
-  }, []);
+  }), []);
 
   return (
     <div data-card className="[@media(hover:none)]:transition-transform [@media(hover:none)]:active:-translate-y-2">
@@ -154,7 +155,7 @@ export default function WhyDugazi() {
     tween.current = gsap.to(o, { v: g, duration: reducedMotion() ? 0 : 0.5, ease: "power3.out", onUpdate: () => setGsm(Math.round(o.v)) });
   };
 
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     if (reducedMotion()) return;
     const ctx = gsap.context(() => {
       gsap.from("[data-card]", {
@@ -178,10 +179,10 @@ export default function WhyDugazi() {
       ctx.revert();
       tween.current?.kill();
     };
-  }, []);
+  }), []);
 
   return (
-    <section ref={root} id="why-dz" data-theme="light" aria-labelledby="why-title" className="relative bg-cream-2 pb-24 pt-[clamp(72px,10vw,140px)] text-wine md:pb-36">
+    <section ref={root} id="why-dz" data-theme="light" aria-labelledby="why-title" className="cv-flow relative bg-cream-2 pb-24 pt-[clamp(72px,10vw,140px)] text-wine md:pb-36">
       <div className="mx-auto max-w-[1400px] px-5 md:px-10">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <SectionHeading eyebrow="Why DZ" className="text-burgundy">
@@ -256,7 +257,7 @@ export default function WhyDugazi() {
                     key={s.gsm}
                     type="button"
                     onClick={() => animateTo(s.gsm)}
-                    className={`absolute top-0 -translate-x-1/2 font-mono text-[11px] tracking-[0.14em] transition-colors first:translate-x-0 last:-translate-x-full ${
+                    className={`tap absolute top-0 -translate-x-1/2 font-mono text-[11px] tracking-[0.14em] transition-colors first:translate-x-0 last:-translate-x-full ${
                       s.gsm === stop.gsm ? "text-burgundy" : "text-wine/45 hover:text-wine"
                     }`}
                     style={{ left: `${pct(s.gsm)}%` }}

@@ -82,7 +82,7 @@ export default function Header() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none md:px-5 md:pt-4 ${
+        className={`fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-500 ease-out motion-reduce:transition-none md:px-5 md:pt-4 ${
           away && !open && !panel ? "-translate-y-[130%]" : ""
         }`}
       >
@@ -97,7 +97,7 @@ export default function Header() {
               : "border-transparent bg-transparent"
           }`}
         >
-          <Link href="/" aria-label="DUGAZI home" className="flex items-center gap-3">
+          <Link href="/" aria-label="DUGAZI home" className="tap flex items-center gap-3">
             <Logo className={`size-9 transition-colors duration-500 md:size-10 ${light ? "text-navy" : ""}`} />
             <span className="hidden font-display text-xl uppercase tracking-[0.06em] sm:block">Dugazi</span>
           </Link>
@@ -112,7 +112,7 @@ export default function Header() {
                 className="group relative py-2 text-[12px] font-semibold uppercase tracking-[0.2em]"
               >
                 {n.label}
-                <span className="absolute inset-x-0 bottom-0.5 h-px origin-right scale-x-0 bg-current transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover:origin-left group-hover:scale-x-100 group-aria-[current=page]:scale-x-100" />
+                <span className="absolute inset-x-0 bottom-0.5 h-px origin-right scale-x-0 bg-current transition-transform duration-500 ease-in-out group-hover:origin-left group-hover:scale-x-100 group-aria-[current=page]:scale-x-100" />
               </Link>
             ))}
           </nav>
@@ -165,7 +165,7 @@ function SoundToggle() {
       onClick={toggle}
       aria-pressed={enabled}
       aria-label={enabled ? "Sound on" : "Sound off"}
-      className="group flex h-11 items-center gap-2 rounded-full px-3 transition-colors hover:bg-current/10"
+      className="group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 transition-colors hover:bg-current/10"
     >
       <span aria-hidden className="flex h-3.5 items-end gap-[2px]">
         {[0.5, 1, 0.7, 0.85].map((h, i) => (

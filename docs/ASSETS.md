@@ -125,6 +125,30 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 | `film/reel-1.jpg` | Poster frame of `reel-1.mp4` at 5.5 s (the polo, not the shoes) | Seen on (11) |
 | `footer/dugazi.json` | DUGAZI in Anton as one SVG path (`python scripts/glyphs.py`) | Footer chrome word (11) |
 
+## 2c. Prompt 13 check (2026-12-11): found vs still placeholder
+
+No new files arrived after prompt 12 (`public/assets` unchanged in git), so nothing new to wire in and no placeholder had a real file waiting. All 87 images are compressed JPG/WebP (6.3 MB total, largest under 350 KB; walk-up/turntable frames are WebP). Every `<img>` is either `next/image` (width/height set) or sits in a box with a fixed CSS size, so nothing shifts on load (CLS 0 on every page). The new product-page poster carries its intrinsic size.
+
+| Asset | Status | On screen now |
+|---|---|---|
+| `products/*.jpg` (9 real + Heavy Jogger crop) | **Found** | Rail, shop, outfit builder, bag, search |
+| Product photos: chest-stamp, side-note, gravitational, loud-front, robotic-angel tees, DZ leisure pants | Placeholder | "Coming to the rail" glass cards / colour silhouettes |
+| `models/model-1..5.jpg`, `walkup/model-1..5.mp4` (+ frames), `walkup/lineup.jpg` | **Found** | Walk-up, lineup, outfit looks |
+| `turntable/heritage-rugby-polo.mp4` (72 frames) | **Found** | 360° turn on the Rugby Polo page (+ new SSR poster of frame 1) |
+| `turntable/osseous-tee/front + back` | **Found** | Osseous 3D photo turn |
+| Turntables for Linen, Crest, joggers | Placeholder | 3D card turn |
+| `film/hero.jpg` + `hero-cutout.webp` | **Found** | Hero still |
+| `film/hero.mp4` / `hero.webm` | Placeholder | Hero cutout still + parallax |
+| `film/drop-1..4.mp4` | Placeholder | Generated WebGL film (cotton → thread → sparks → stitch → title) |
+| `film/floating-tee.mp4` | Placeholder | WebGL tee from `tee/gandaberunda.webp` |
+| `film/cotton-macro.jpg` | Placeholder | Procedural knit in the hero lens |
+| `film/reel-1.mp4` | **Found** (needs creator OK) | Seen on |
+| `cotton/model.webp`, `outfit/*`, `outfits/*`, `rail/concrete.jpg`, `tee/gandaberunda.webp` | **Found** (made from the real assets) | Cotton scene, outfit builder, rail wall, floating tee |
+| `about/umang.jpg` | Placeholder | Dark silhouette (never AI) |
+| `about/workshop.mp4`, `about/thread.mp4` | Placeholder | Generated sparks / steel-to-thread scenes |
+| `sfx/swoosh, tick, bag.mp3` | Placeholder | Generated WebAudio tones |
+| `logo/dz-logo.png` (156 px) | Found (low-res) | Reference only; site uses the traced SVG. Icons + OG image are drawn from the same paths |
+
 ## 3. Still missing
 - **Founder photo** `about/umang.jpg`: no photo is clearly Umang. Use the silhouette placeholder.
 - **Studio front shots** for every product (we only have backs for the polos/joggers) and **higher-res** files (all studio shots are 533×666).

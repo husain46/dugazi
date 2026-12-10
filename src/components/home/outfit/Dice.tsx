@@ -30,7 +30,7 @@ export default function Dice({ onRoll }: { onRoll: () => void }) {
     rolling.current = true;
     const tl = gsap.timeline({ onComplete: () => void (rolling.current = false) });
     tl.fromTo(icon.current, { rotation: 0 }, { rotation: 540, duration: 0.75, ease: "power3.out" }, 0)
-      .to(icon.current, { scale: 0.78, duration: 0.16, ease: "power2.in" }, 0)
+      .to(icon.current, { scale: 0.78, duration: 0.14, ease: "power2.out" }, 0)
       .to(icon.current, { scale: 1, duration: 0.55, ease: "back.out(3)" }, 0.16)
       .call(onRoll, [], 0.28);
     for (let i = 0; i < 5; i++) tl.call(() => setFace((f) => 1 + ((f + 1 + Math.floor(Math.random() * 4)) % 6)), [], i * 0.09);

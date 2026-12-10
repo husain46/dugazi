@@ -36,7 +36,7 @@ export default function DzCircle({
   };
 
   return (
-    <section id="dz-circle" aria-labelledby="circle-title" className="relative overflow-hidden bg-burgundy px-5 py-24 text-cream md:py-36">
+    <section id="dz-circle" aria-labelledby="circle-title" className="cv-flow relative overflow-hidden bg-burgundy px-5 py-24 text-cream md:py-36">
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(50%_60%_at_20%_20%,#9b0a2d_0%,transparent_70%),radial-gradient(45%_55%_at_85%_90%,#4b0a14_0%,transparent_70%)]" />
       <Logo className="pointer-events-none absolute -right-[8vw] top-1/2 size-[min(70vw,760px)] -translate-y-1/2 text-cream/[0.05]" title="" />
 
@@ -62,7 +62,7 @@ export default function DzCircle({
                   aria-invalid={state === "error"}
                   aria-describedby={`${id}-msg`}
                   onChange={() => state === "error" && setState("idle")}
-                  className="h-13 min-w-0 flex-1 rounded-full border border-cream/25 bg-cream/[0.06] px-6 text-[16px] text-cream placeholder:text-cream/40 outline-none transition-[border-color,background-color] duration-200 focus:border-cream/70 focus:bg-cream/[0.1] aria-[invalid=true]:border-[#ffb4a8]"
+                  className="h-13 min-w-0 shrink-0 sm:flex-1 rounded-full border border-cream/25 bg-cream/[0.06] px-6 text-[16px] text-cream placeholder:text-cream/40 outline-none transition-[border-color,background-color] duration-200 focus:border-cream/70 focus:bg-cream/[0.1] aria-[invalid=true]:border-[#ffb4a8]"
                 />
                 <Button type="submit" className="shrink-0">
                   Join

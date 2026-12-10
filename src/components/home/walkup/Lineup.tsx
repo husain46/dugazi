@@ -72,7 +72,7 @@ function PieceCard({ piece, x, y, run, side, shown, delay }: { piece: Piece; x: 
       </svg>
       <div
         data-card
-        className="absolute flex w-[290px] items-center gap-3 rounded-xl bg-burgundy p-2.5 pr-3 text-cream shadow-[0_22px_50px_-14px_rgb(0_0_0/0.75)] ring-1 ring-cream/15 transition-[opacity,translate] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
+        className="absolute flex w-[290px] items-center gap-3 rounded-xl bg-burgundy p-2.5 pr-3 text-cream shadow-[0_22px_50px_-14px_rgb(0_0_0/0.75)] ring-1 ring-cream/15 transition-[opacity,translate] duration-500 ease-out"
         style={{
           top: -RISE,
           [side > 0 ? "left" : "right"]: w + 6,
@@ -86,7 +86,7 @@ function PieceCard({ piece, x, y, run, side, shown, delay }: { piece: Piece; x: 
           <Thumb piece={piece} className="h-[66px] w-[52px]" />
         </Link>
         <span className="min-w-0 flex-1">
-          <Link href={`/product/${piece.slug}`} data-cursor="View" className="block truncate text-[12px] font-semibold uppercase tracking-[0.06em]">
+          <Link href={`/product/${piece.slug}`} data-cursor="View" className="-my-[13px] block truncate py-[13px] text-[12px] font-semibold uppercase tracking-[0.06em]">
             {piece.product.name}
           </Link>
           <span className="mt-0.5 block truncate font-mono text-[9.5px] uppercase tracking-[0.14em] text-cream/65">
@@ -115,14 +115,14 @@ function Sheet({ look, pieces, onClose }: { look: number; pieces: Piece[] | null
       aria-label={`Look ${pad(n + 1)}`}
       aria-hidden={!open}
       inert={!open}
-      className="absolute inset-x-2 bottom-2 z-30 rounded-[20px] md:inset-x-auto md:bottom-6 md:right-6 md:w-[400px] border border-cream/15 bg-[rgb(20_6_9/0.82)] p-3.5 text-cream shadow-[0_-20px_60px_-20px_rgb(0_0_0/0.8)] backdrop-blur-[8px] transition-[translate,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
+      className="absolute inset-x-2 bottom-2 z-30 rounded-[20px] md:inset-x-auto md:bottom-6 md:right-6 md:w-[400px] border border-cream/15 bg-[rgb(20_6_9/0.82)] p-3.5 text-cream shadow-[0_-20px_60px_-20px_rgb(0_0_0/0.8)] backdrop-blur-[8px] transition-[translate,opacity] duration-500 ease-out"
       style={{ translate: open ? "0 0" : "0 110%", opacity: open ? 1 : 0 }}
     >
       <div className="mb-3 flex items-center justify-between">
         <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cream-2/80">
           Look {pad(n + 1)} <span className="text-tan">/ Record 03</span>
         </p>
-        <button type="button" onClick={onClose} aria-label="Close" className="-m-2 grid size-9 place-items-center rounded-full text-cream/80">
+        <button type="button" onClick={onClose} aria-label="Close" className="-m-2.5 grid size-11 place-items-center rounded-full text-cream/80">
           <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.4">
             <path d="M1 1l10 10M11 1L1 11" />
           </svg>

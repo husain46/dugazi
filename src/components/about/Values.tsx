@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { CARDS, Card, ICON } from "@/components/home/why/WhyDugazi";
 import { reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -31,13 +32,13 @@ const VALUES = [
 /** About 6: what we stand for. Cream page, light header; five tilting glass cards on a burgundy panel (Why DZ's cards). */
 export default function Values() {
   const root = useRef<HTMLElement>(null);
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     if (reducedMotion()) return;
     const ctx = gsap.context(() => {
       gsap.from("[data-card]", { y: 50, autoAlpha: 0, duration: 1.1, stagger: 0.07, ease: "expo.out", scrollTrigger: { trigger: "[data-cards]", start: "top 85%", once: true } });
     }, root);
     return () => ctx.revert();
-  }, []);
+  }), []);
 
   return (
     <section ref={root} data-theme="light" aria-labelledby="values-title" className="relative bg-cream-2 pb-24 pt-[clamp(72px,10vw,140px)] text-wine md:pb-32">

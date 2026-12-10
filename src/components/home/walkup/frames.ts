@@ -57,11 +57,13 @@ export function createFrameStore({
   base,
   counts,
   budget,
+  nextAt = 0.5,
   onChange,
 }: {
   base: (look: number) => string; // folder holding frame_001.webp …
   counts: number[]; // frames per look (0 = no clip / low-end)
   budget: number; // max decoded frames held at once
+  nextAt?: number; // look progress at which the next look starts loading
   onChange: () => void; // a frame became available or went away → redraw
 }) {
   const blobs = counts.map((n) => new Array<Blob | undefined>(n));
@@ -181,10 +183,10 @@ export function createFrameStore({
         if (p) return p;
       }
     },
-    /** Where the scroll is: fetch this look (and the next one past half way), and have the next look's first frame ready. */
+    /** Where the scroll is: fetch this look (and the next one from `nextAt`), and have the next look's first frame ready. */
     plan(look: number, progress: number, lineup: boolean) {
       fetchLook(look);
-      const next = !lineup && progress >= 0.5 && look < counts.length - 1 ? look + 1 : -1;
+      const next = !lineup && progress >= nextAt && look < counts.length - 1 ? look + 1 : -1;
       if (next >= 0) fetchLook(next);
       extra = next >= 0 ? [[next, 0]] : [];
       pump();

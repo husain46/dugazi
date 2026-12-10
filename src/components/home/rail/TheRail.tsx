@@ -8,6 +8,7 @@ import Piece from "@/components/rail/Piece";
 import { useRail } from "@/components/rail/useRail";
 import type { RailItem } from "@/lib/rail";
 import { finePointer, reducedMotion } from "@/lib/motion";
+import { near } from "@/lib/near";
 
 const DROP = [0, 16, -6, 10, -12, 6, 18, -4]; // px: hooks hang at slightly different heights
 
@@ -35,7 +36,7 @@ export default function TheRail({ items }: { items: RailItem[] }) {
 
   /* desktop drag rail: whole pieces at rest (the column width is fitted so exactly N columns fill the view, so the
      next piece starts past the edge); a throw glides on and settles on a column, so no piece is left cut */
-  useEffect(() => {
+  useEffect(() => near(root.current, () => {
     const st = stage.current!;
     const tr = track.current!;
     if (!finePointer()) return;
@@ -159,14 +160,14 @@ export default function TheRail({ items }: { items: RailItem[] }) {
       st.removeEventListener("pointercancel", onUp);
       st.removeEventListener("wheel", onWheel);
     };
-  }, [sway, block, items.length]);
+  }), [sway, block, items.length]);
 
   return (
     <section
       ref={root}
       id="the-rail"
       aria-labelledby="rail-title"
-      className="rail rail-wall relative z-[2] -mt-8 overflow-hidden rounded-t-[32px] text-cream [--S:clamp(640px,92svh,860px)] md:[--S:clamp(680px,100svh,1040px)]"
+      className="cv-flow rail rail-wall relative z-[2] -mt-8 overflow-hidden rounded-t-[32px] text-cream [--S:clamp(640px,92svh,860px)] md:[--S:clamp(680px,100svh,1040px)]"
       style={
         {
           "--hook-base": "max(calc(var(--ceil, 0px) + var(--S) * 0.07), calc(var(--S) * 0.36))",
@@ -209,7 +210,7 @@ export default function TheRail({ items }: { items: RailItem[] }) {
         ref={stage}
         data-cursor="Drag"
         data-lenis-prevent-touch
-        className="rail-stage relative h-[var(--S)] select-none overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] md:overflow-hidden md:[touch-action:pan-y] [&::-webkit-scrollbar]:hidden max-md:snap-x max-md:snap-mandatory"
+        className="cv rail-stage relative h-[var(--S)] select-none overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] md:overflow-hidden md:[touch-action:pan-y] [&::-webkit-scrollbar]:hidden max-md:snap-x max-md:snap-mandatory"
       >
         {/* the drag moves this wrapper: a moved element restyles its direct children, so it has just one */}
         <div ref={track} className="w-max will-change-transform [--col:84vw] md:[--col:calc(var(--S)*0.34)]">

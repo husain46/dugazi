@@ -105,7 +105,7 @@ export default function Piece({
                 href={`/product/${item.slug}`}
                 data-piece-link
                 data-cursor="View"
-                aria-label={label}
+                aria-label={card ? undefined : label} // a placeholder card is named by its own visible text
                 onPointerEnter={hot(true)}
                 onPointerLeave={hot(false)}
                 onFocus={(e) => e.currentTarget.matches(":focus-visible") && onHot?.(e.currentTarget.closest<HTMLElement>("[data-piece]")!, true, 1)}
@@ -116,13 +116,14 @@ export default function Piece({
               >
                 {card ? (
                   <span className="rail-card glass absolute inset-0 flex flex-col items-center justify-between overflow-hidden bg-burgundy/45! px-2 pb-4 pt-6 text-center text-cream md:px-3 md:pt-7">
-                    <Logo className="size-9 opacity-80" />
+                    <Logo className="size-9 opacity-80" title="" />
                     <span>
                       <span className="block font-mono text-[8px] uppercase tracking-[0.2em] text-cream/55 md:text-[9px] md:tracking-[0.24em]">Coming to the rail</span>
                       <span className="mt-2 block font-display text-[clamp(15px,1.6vw,24px)] uppercase leading-[0.95]">{item.name}</span>
                     </span>
                     <span className="whitespace-nowrap font-mono text-[10px] md:text-[11px]">
                       {formatPrice(item.price)} · {item.gsm} GSM
+                      <span className="sr-only">, {item.colour}</span>
                     </span>
                   </span>
                 ) : (

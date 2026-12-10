@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Anton, Instrument_Serif, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import Bag from "@/components/bag/Bag";
 import Cursor from "@/components/Cursor";
@@ -10,6 +11,7 @@ import Preloader from "@/components/Preloader";
 import { preloaderScript } from "@/lib/intro";
 import SmoothScroll from "@/components/SmoothScroll";
 import { liteScript } from "@/lib/motion";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"] });
@@ -22,10 +24,18 @@ const instrumentSerif = Instrument_Serif({
 const interTight = Inter_Tight({ variable: "--font-inter-tight", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
 
+const description = "India's answer to polyester world. 100% combed cotton menswear from Mumbai: preshrunk, made in India, gets softer every wash.";
+
 export const metadata: Metadata = {
-  title: "DUGAZI — Only cotton allowed",
-  description: "India's answer to polyester world. 100% combed cotton menswear, made in Mumbai.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "DUGAZI — Only cotton allowed", template: "%s — DUGAZI" },
+  description,
+  applicationName: "DUGAZI",
+  openGraph: { type: "website", siteName: "DUGAZI", locale: "en_IN", title: "DUGAZI — Only cotton allowed", description },
+  twitter: { card: "summary_large_image", title: "DUGAZI — Only cotton allowed", description },
 };
+
+export const viewport: Viewport = { themeColor: "#800020" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -42,8 +52,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Preloader />
         <Header />
         {children}
-        <Footer />
-        <Bag />
+        <Suspense>
+          <Footer />
+        </Suspense>
+        <Suspense>
+          <Bag />
+        </Suspense>
         <PageTransition />
         <Cursor />
         <Grain />
