@@ -1,4 +1,4 @@
-// Scene 7 renderer (lazy-loaded with three): glossy polyester burns away to a matte cotton knit.
+// Scene 7 renderer (lazy-loaded with three): a dark glossy polyester sheet burns away to a matte cotton knit.
 import * as THREE from "three";
 import type { Live } from "@/lib/gl";
 import { anton, antonReady } from "@/components/home/cotton/words";
@@ -16,7 +16,7 @@ uniform sampler2D uKnit, uNoise;
 uniform float uStep; // one render pixel in CSS px (1 / dpr)
 varying vec2 vUv;
 
-// ---- polyester: glossy synthetic folds, oily iridescence ----
+// ---- polyester: a dark glossy synthetic sheet, slow folds ----
 // bilinear noise has a kinked slope at every texel, which the fold normals turn into visible tiles: B-spline
 // (bicubic) sampling from 4 bilinear taps keeps the slope continuous
 vec4 smoothNoise(vec2 uv) {
@@ -39,15 +39,18 @@ float folds(vec2 px) {
 vec3 polyester(float word, float hgt, vec2 dh) {
   vec3 n = normalize(vec3(-dh * 60., 1.));
   vec3 V = vec3(0, 0, 1);
-  vec3 L1 = normalize(vec3(-.5, .6, .6)), L2 = normalize(vec3(.7, -.2, .7));
+  vec3 L = normalize(vec3(-.5, .6, .6));
   float ndv = max(dot(n, V), 0.);
-  vec3 film = .5 + .5 * cos(6.283 * (vec3(0., .33, .67) + ndv * 2.2 + hgt * 1.7 + uTime * .03));
-  vec3 base = mix(vec3(.5, .51, .58), vec3(.64, .6, .68), hgt);
-  base = mix(base, vec3(.08, .08, .11), word);   // the printed word: black plastic
-  float diff = max(dot(n, L1), 0.) * .7 + .3;
-  float spec = pow(max(dot(n, normalize(L1 + V)), 0.), 70.) * 1.3 + pow(max(dot(n, normalize(L2 + V)), 0.), 24.) * .35;
-  float fres = pow(1. - ndv, 3.);
-  return base * diff + spec * mix(vec3(1.), film, .55) + film * (.1 + fres * .9) * .45;
+  vec3 base = mix(vec3(.05, .05, .058), vec3(.115, .115, .13), hgt); // graphite / nero sheet
+  base = mix(base, vec3(.36, .36, .39), word);                       // the word: pale grey laminate
+  float diff = max(dot(n, L), 0.) * .55 + .45;
+  float spec = pow(max(dot(n, normalize(L + V)), 0.), 90.) * .45;
+  // one cold, harsh specular streak across the sheet, bent by the folds (the plastic look; no colour)
+  vec2 q = vUv * vec2(uRes.x / uRes.y, 1.);
+  float s = q.x * .8 + q.y * .6 + n.x * .12 + n.y * .08 - (.66 + .03 * sin(uTime * .2));
+  float streak = exp(-s * s * 1400.) * .9 + exp(-s * s * 90.) * .07;
+  vec3 cold = vec3(.84, .9, 1.);
+  return base * diff + cold * (spec + streak * (.45 + .55 * hgt)) + cold * pow(1. - ndv, 3.) * .06;
 }
 
 // ---- cotton: matte jersey, burgundy water-based print soaked into the knit ----
@@ -68,7 +71,7 @@ vec3 cotton(vec2 px, float print) {
 void main() {
   vec2 px = vec2(vUv.x * uRes.x, (1. - vUv.y) * uRes.y);
   // dissolve field: noise + distance from a hot spot just below the word
-  vec2 c = (vUv - vec2(.5, .44)) * vec2(uRes.x / uRes.y, 1.);
+  vec2 c = (vUv - vec2(.5, .36)) * vec2(uRes.x / uRes.y, 1.);
   float g = (texture2D(uNoise, px / 700.).b * .65 + texture2D(uNoise, px / 260.).r * .35) * .55 + length(c) * .62;
   float th = mix(-.12, 1.32, uP);
   float d = g - th;                 // > 0: polyester still there
@@ -105,16 +108,16 @@ function wordTexture(W: number, H: number) {
   ctx.globalCompositeOperation = "lighter";
   const font = (s: number) => `${s}px ${anton()}`;
   ctx.font = font(100);
-  const size = Math.min((W * 0.86 * 100) / ctx.measureText("POLYESTER").width, H * 0.34);
+  const size = Math.min((W * 0.86 * 100) / ctx.measureText("POLYESTER").width, H * 0.28);
   ctx.font = font(size);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#f00";
-  ctx.fillText("POLYESTER", W / 2, H * 0.44);
+  ctx.fillText("POLYESTER", W / 2, H * 0.54); // below the label + serif line
   const cs = Math.min((W * 0.7 * 100) / (ctx.measureText("COTTON").width / (size / 100)), H * 0.4);
   ctx.font = font(cs);
   ctx.fillStyle = "#0f0";
-  ctx.fillText("COTTON", W / 2, H * 0.44);
+  ctx.fillText("COTTON", W / 2, H * 0.54);
   return c;
 }
 

@@ -3,11 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatPrice, looks, type Product } from "@/data/products";
+import { formatPrice, getProduct, looks, type Product } from "@/data/products";
 import { addToBag } from "@/lib/flyToBag";
+import { FIGS } from "./figure";
 import { LINEUP, type Rect } from "./scene";
 
 export type Piece = { slug: string; colour: string; product: Product; swatch: string; photo: string | null };
+export type LookPhotos = { top: string | null; bottom: string | null }[];
+
+/** Each look's [top, bottom] with its product, photo (or swatch colour when there's no photo yet). */
+export const piecesFor = (photos: LookPhotos): Piece[][] =>
+  looks.map((l, i) =>
+    [l.top, l.bottom].map((item, j) => ({
+      ...item,
+      product: getProduct(item.slug)!,
+      swatch: j ? FIGS[i].bottom.colour : FIGS[i].top.colour,
+      photo: j ? photos[i].bottom : photos[i].top,
+    })),
+  );
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const EDGES = [0, ...LINEUP.gaps, 1];
@@ -29,7 +42,7 @@ export function Thumb({ piece, className, sizes = "80px" }: { piece: Piece; clas
 }
 
 /** "Add" → flies to the bag in size M (changeable in the bag). Shows "Added" for a moment. */
-function AddButton({ pieces, label = "Add", className = "" }: { pieces: Piece[]; label?: string; className?: string }) {
+export function AddButton({ pieces, label = "Add", className = "" }: { pieces: Piece[]; label?: string; className?: string }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;

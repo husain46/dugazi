@@ -134,7 +134,7 @@ export function Card({ i, title, line, icon }: { i: number; title: string; line:
           {icon}
           <span className="font-mono text-[10px] tracking-[0.24em] text-tan">0{i + 1}</span>
         </div>
-        <h3 className="relative mt-auto pt-8 font-display text-[clamp(21px,2vw,30px)] uppercase leading-[0.95] text-cream md:pt-14">{title}</h3>
+        <h3 className="relative mt-auto pt-8 font-display text-[clamp(21px,2vw,30px)] uppercase leading-[0.95] text-cream max-[419px]:pt-5 md:pt-14">{title}</h3>
         <p className="relative mt-2 font-serif text-[16px] italic leading-snug text-cream-2/85 md:mt-3 md:text-[20px]">{line}</p>
       </div>
     </div>
@@ -164,6 +164,7 @@ export default function WhyDugazi() {
         duration: 1.1,
         stagger: 0.08,
         ease: "expo.out",
+        clearProps: "transform,opacity,visibility", // never left offset (the cards' text must always show in full)
         scrollTrigger: { trigger: "[data-cards]", start: "top 85%", once: true },
       });
       gsap.from("[data-gsm-in]", {
@@ -196,13 +197,13 @@ export default function WhyDugazi() {
         {/* burgundy fluid panel so the glass has something to blur */}
         <div
           data-cards
-          className="relative mt-10 overflow-hidden rounded-[22px] bg-wine p-3 md:mt-16 md:rounded-[28px] md:p-8"
+          className="relative mt-10 rounded-[22px] bg-wine p-3 md:mt-16 md:rounded-[28px] md:p-8"
           style={{
             backgroundImage:
               "radial-gradient(60% 80% at 12% 20%, #800020 0%, transparent 60%), radial-gradient(40% 60% at 70% 90%, rgb(189 164 119 / 0.45) 0%, transparent 70%), radial-gradient(45% 70% at 92% 10%, rgb(255 243 214 / 0.22) 0%, transparent 65%), radial-gradient(50% 60% at 40% 60%, #800020 0%, transparent 70%)",
           }}
         >
-          <div className="relative grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+          <div className="relative grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-4 md:gap-5">
             {CARDS.map((c, i) => (
               <Card key={c.title} i={i} {...c} />
             ))}
@@ -274,7 +275,7 @@ export default function WhyDugazi() {
                 <li key={p.slug}>
                   <Link
                     href={`/product/${p.slug}`}
-                    className="inline-flex rounded-full px-3 py-1.5 text-[13px] text-wine ring-1 ring-wine/25 transition-colors hover:bg-burgundy hover:text-cream hover:ring-burgundy"
+                    className="inline-flex min-h-11 items-center rounded-full px-4 text-[13px] text-wine ring-1 ring-wine/25 transition-colors active:bg-burgundy/15 md:min-h-0 md:px-3 md:py-1.5 hover:bg-burgundy hover:text-cream hover:ring-burgundy"
                   >
                     {p.name} <span className="ml-2 font-mono text-[11px] opacity-60">{p.gsm}</span>
                   </Link>

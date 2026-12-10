@@ -104,7 +104,7 @@ const STANCE = [0.7, -0.6, 0.4, -0.8, 0.55];
 const START_X = [-0.07, 0.06, -0.04, 0.07, 0];
 
 /** Where everyone is at time t. hasClip(i) → draw the real frames for look i. */
-function items(t: number, L: Layout, hasClip: (i: number) => boolean): Item[] {
+function items(t: number, L: Layout, hasClip: (i: number) => boolean, photo: boolean): Item[] {
   const out: Item[] = [];
   const la = inOut(lineupAmt(t));
   const near = (i: number, x: number, z: number, walk: number, phase: number, extra: Partial<Item> = {}): Item => ({
@@ -149,7 +149,8 @@ function items(t: number, L: Layout, hasClip: (i: number) => boolean): Item[] {
   }
 
   if (la > 0) {
-    for (let k = 0; k < 5; k++) {
+    // drawn figures only make the line when there is no lineup photo (under the photo they showed as ghosts)
+    for (let k = 0; k < (photo ? 0 : 5); k++) {
       const pose = { phase: 0, walk: 0, stance: STANCE[k] };
       const base = { look: k, x: L.slots[k], feet: L.lineFeet, h: L.lineH, z: 1, pose, fog: 0, reflect: lerp(0.16, 0.34, la), dissolve: 0 };
       if (k === 4 && !hasClip(4)) {
@@ -594,7 +595,7 @@ export function createRenderer(canvas: HTMLCanvasElement, src: Sources) {
   /** Draw time t. Cheap to call on every scroll update: it only paints when the frame, positions or focus changed. */
   function draw(t: number, hasClip: (i: number) => boolean) {
     const la = inOut(lineupAmt(t));
-    const list = items(t, L, hasClip);
+    const list = items(t, L, hasClip, !!src.lineup());
     const key = keyOf(list, la);
     if (!dirty && key !== null && key === lastKey) return;
     lastKey = key;

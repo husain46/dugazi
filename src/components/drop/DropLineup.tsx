@@ -3,10 +3,10 @@
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
 import Grain from "@/components/Grain";
-import { getProduct, looks } from "@/data/products";
+import Button from "@/components/ui/Button";
+import { looks } from "@/data/products";
 import { useLive } from "@/lib/useLive";
-import { FIGS } from "@/components/home/walkup/figure";
-import Lineup, { type Piece } from "@/components/home/walkup/Lineup";
+import Lineup, { piecesFor, type LookPhotos } from "@/components/home/walkup/Lineup";
 import { LINEUP, type Rect } from "@/components/home/walkup/scene";
 
 const EDGES = [0, ...LINEUP.gaps, 1];
@@ -16,7 +16,7 @@ const EDGES = [0, ...LINEUP.gaps, 1];
  * model gets a soft light, the other columns dim. Phones show the photo a little wider than the screen (edges are
  * only studio) so the five stay as large as possible.
  */
-export default function DropLineup({ photos }: { photos: { top: string | null; bottom: string | null }[] }) {
+export default function DropLineup({ photos, home = false }: { photos: LookPhotos; home?: boolean }) {
   const root = useRef<HTMLElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const [lr, setLr] = useState<{ rect: Rect; touch: boolean } | null>(null);
@@ -25,14 +25,7 @@ export default function DropLineup({ photos }: { photos: { top: string | null; b
   const [active, setActive] = useState(-1);
   useLive(root);
 
-  const pieces: Piece[][] = looks.map((l, i) =>
-    [l.top, l.bottom].map((item, j) => ({
-      ...item,
-      product: getProduct(item.slug)!,
-      swatch: j ? FIGS[i].bottom.colour : FIGS[i].top.colour,
-      photo: j ? photos[i].bottom : photos[i].top,
-    })),
-  );
+  const pieces = piecesFor(photos);
 
   useLayoutEffect(() => {
     const el = box.current!;
@@ -48,22 +41,37 @@ export default function DropLineup({ photos }: { photos: { top: string | null; b
   }, []);
 
   return (
-    <section ref={root} id="lineup" aria-labelledby="lineup-title" className="relative overflow-hidden bg-nero pt-24 text-cream md:pt-32">
-      <div className="relative z-10 mx-auto flex max-w-[1400px] flex-col gap-4 px-5 md:flex-row md:items-end md:justify-between md:px-10">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-cream/60">Record 03 · Five looks</p>
-          <h2 id="lineup-title" className="mt-3 font-display text-[clamp(56px,9vw,150px)] uppercase leading-[0.86]">
-            The lineup
+    <section
+      ref={root}
+      id={home ? "lineup-row" : "lineup"}
+      aria-labelledby="lineup-title"
+      className={`relative overflow-hidden bg-nero pt-24 text-cream md:pt-32 ${home ? "desk:hidden" : ""}`}
+    >
+      {home ? (
+        <div className="relative z-10 px-5 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-cream-2/80">DUGAZI — Five looks</p>
+          <h2 id="lineup-title" className="mt-2.5 whitespace-nowrap font-display text-[clamp(24px,7.2vw,64px)] uppercase leading-[0.95] tracking-[0.02em]">
+            Record 03 <span className="text-tan">·</span> Available now
           </h2>
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.28em] text-tan">Tap a look</p>
         </div>
-        <p className="font-serif text-[clamp(20px,2vw,28px)] italic text-cream/85 md:pb-3">{touch ? "Tap a look to shop it." : "Hover a look to shop it."}</p>
-      </div>
+      ) : (
+        <div className="relative z-10 mx-auto flex max-w-[1400px] flex-col gap-4 px-5 md:flex-row md:items-end md:justify-between md:px-10">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-cream/60">Record 03 · Five looks</p>
+            <h2 id="lineup-title" className="mt-3 font-display text-[clamp(56px,9vw,150px)] uppercase leading-[0.86]">
+              The lineup
+            </h2>
+          </div>
+          <p className="font-serif text-[clamp(20px,2vw,28px)] italic text-cream/85 md:pb-3">{touch ? "Tap a look to shop it." : "Hover a look to shop it."}</p>
+        </div>
+      )}
 
       <div ref={box} className="relative mt-4 w-full" style={{ height: rect ? rect.h : "56.25vw" }}>
         {rect && (
           <>
             <div className="absolute [mask-image:linear-gradient(90deg,transparent,#000_7%,#000_93%,transparent)]" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
-              <Image src="/assets/walkup/lineup.jpg" alt="RECORD 03: five models in a line in DUGAZI cotton" fill sizes="(max-width: 768px) 130vw, 1600px" className="object-cover" />
+              <Image src="/assets/walkup/lineup.jpg" alt="RECORD 03: five models in a line in DUGAZI cotton" fill quality={90} sizes="(max-width: 768px) 130vw, 1600px" className="object-cover" />
               {/* per-model dim + light, exact to the columns between them */}
               {looks.map((l, i) => (
                 <div key={l.model} aria-hidden className="absolute inset-y-0" style={{ left: `${EDGES[i] * 100}%`, width: `${(EDGES[i + 1] - EDGES[i]) * 100}%` }}>
@@ -79,6 +87,12 @@ export default function DropLineup({ photos }: { photos: { top: string | null; b
           </>
         )}
       </div>
+      {home && (
+        <div className="relative z-10 flex flex-col items-center gap-4 pb-6 pt-2">
+          <p className="font-serif text-[clamp(20px,5vw,28px)] italic text-cream-2">Only cotton allowed.</p>
+          <Button href="/drop">Shop the lineup</Button>
+        </div>
+      )}
       <Grain absolute opacity={0.06} />
     </section>
   );

@@ -5,12 +5,12 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Button from "@/components/ui/Button";
 import SlashLabel from "@/components/ui/SlashLabel";
-import { formatPrice, getProduct, looks } from "@/data/products";
+import { formatPrice, looks } from "@/data/products";
 import { scrub } from "@/components/SmoothScroll";
 import { finePointer, lowEnd, reducedMotion } from "@/lib/motion";
 import { FIGS } from "./figure";
 import { createFrameStore, loadPic, type Pic } from "./frames";
-import Lineup, { Thumb, type Piece } from "./Lineup";
+import Lineup, { piecesFor, Thumb, type LookPhotos } from "./Lineup";
 import { createRenderer, EXIT, LINEUP, LINEUP_AT, lookAt, SEG, TOTAL, type Layout, type Rect, type Settle } from "./scene";
 import { useLive } from "@/lib/useLive";
 import { near } from "@/lib/near";
@@ -19,15 +19,14 @@ gsap.registerPlugin(ScrollTrigger);
 
 /** frames.json written by scripts/frames.mjs. */
 export type WalkupMedia = {
-  mobileWindow?: number;
-  clips: Record<string, { desktop: number; mobile: number; poster?: boolean; settle?: Settle }>;
-  lineup: { desktop: string; mobile: string; matte?: string | null } | null;
+  clips: Record<string, { frames: number; poster?: boolean; settle?: Settle }>;
+  lineup: { src: string; matte?: string | null } | null;
 };
 
 const LINES = ["Born on the court.", "Only cotton allowed.", "Gets softer every wash.", "Honestly made.", "Made in India."];
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Scroll per timeline unit, in screen heights. */
-const SCROLL = { desktop: 0.7, mobile: 0.42 };
+const SCROLL = 0.7;
 const idle = () => typeof requestIdleCallback === "function"; // not in Safari < 18
 const onIdle = (fn: () => void): number => (idle() ? requestIdleCallback(fn, { timeout: 1500 }) : window.setTimeout(fn, 200));
 const cancelIdle = (id: number) => (idle() ? cancelIdleCallback(id) : clearTimeout(id));
@@ -36,9 +35,10 @@ const cancelIdle = (id: number) => (idle() ? cancelIdleCallback(id) : clearTimeo
  * Scene 4: the walk-up. Pinned; scroll walks each model from the back of the studio to camera, he poses,
  * steps aside in a cotton dissolve, the next walks up. Ends with all five in one line on a reflective floor.
  * Real clips (walkup/model-N.mp4 → frames) replace the drawn figures per look; lineup.jpg replaces the drawn line.
- * Scene 5 (the lineup): hover a model (tap on touch) → spotlight, dots, cards → product page / bag.
+ * Scene 5 (the lineup): hover a model → spotlight, dots, cards → product page / bag.
+ * Desktop only (`desk:`): phones + tablets get the lineup row + the queue instead (no frame sequences to load).
  */
-export default function Walkup({ media, photos }: { media: WalkupMedia; photos: { top: string | null; bottom: string | null }[] }) {
+export default function Walkup({ media, photos }: { media: WalkupMedia; photos: LookPhotos }) {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   useLive(root, "0px");
@@ -46,14 +46,7 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
   const focusRef = useRef<(i: number) => void>(() => {});
   const [lr, setLr] = useState<{ rect: Rect; touch: boolean } | null>(null);
 
-  const pieces: Piece[][] = looks.map((l, i) =>
-    [l.top, l.bottom].map((item, j) => ({
-      ...item,
-      product: getProduct(item.slug)!,
-      swatch: j ? FIGS[i].bottom.colour : FIGS[i].top.colour,
-      photo: j ? photos[i].bottom : photos[i].top,
-    })),
-  );
+  const pieces = piecesFor(photos);
 
   useEffect(() => near(root.current, () => {
     const el = root.current!;
@@ -61,14 +54,13 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
     const cv = canvas.current!;
     const q = gsap.utils.selector(el);
     const still = reducedMotion();
-    const mobile = window.innerWidth < 768;
     const light = lowEnd(); // posters only, no frame sequences
 
     // ---- media: posters first; frames per look near the scroll position, decoded in a window (frames.ts) ----
-    const dir = (i: number) => `/assets/walkup/model-${i + 1}${mobile ? "/m" : ""}`;
+    const dir = (i: number) => `/assets/walkup/model-${i + 1}`;
     const counts = [0, 1, 2, 3, 4].map((i) => {
       const c = media.clips[i + 1];
-      return c && !light && !still ? (mobile ? c.mobile : c.desktop) : 0;
+      return c && !light && !still ? c.frames : 0;
     });
     const posters: (Pic | undefined)[] = [];
     const hasClip = (i: number) => counts[i] > 0 || !!media.clips[i + 1]?.poster;
@@ -89,7 +81,7 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
     // decoded-frame budget: desktop ~320 MB (more than a whole look, so it decodes ahead and evicts only behind),
     // phones ~58 MB. Desktop starts the next look at 20% (its bigger frames need the head start to be decoded before
     // he walks up; at 50% a 1920 screen dropped to ~46 fps on the hand-over), phones at half way.
-    const store = createFrameStore({ base: dir, counts, budget: mobile ? 40 : 96, nextAt: mobile ? 0.5 : 0.2, onChange: changed });
+    const store = createFrameStore({ base: dir, counts, budget: 96, nextAt: 0.2, onChange: changed });
     const r = createRenderer(cv, {
       looks: FIGS,
       begin: store.begin,
@@ -97,7 +89,7 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
       count: (look) => counts[look],
       poster: (look) => posters[look],
       settle: (look) => media.clips[look + 1]?.settle,
-      window: mobile ? (media.mobileWindow ?? 1) : 1,
+      window: 1,
       lite: light,
       lineup: () => lineupImg,
       matte: () => matteImg,
@@ -141,7 +133,7 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
           if (media.clips[i + 1]?.poster) loadPic(`${dir(i)}/poster.webp`).then((p) => ((posters[i] = p), prewarm(), changed()), skip);
         });
         if (media.lineup) {
-          loadImg(mobile ? media.lineup.mobile : media.lineup.desktop).then((img) => ((lineupImg = img), prewarm(), changed()), skip);
+          loadImg(media.lineup.src).then((img) => ((lineupImg = img), prewarm(), changed()), skip);
           if (media.lineup.matte) loadImg(media.lineup.matte).then((img) => ((matteImg = img), changed()), skip);
         }
         if (!still) store.plan(lookAt(t), 0, false);
@@ -172,7 +164,6 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
     };
     place();
     const ro = new ResizeObserver(() => {
-      if (window.innerWidth < 768 !== mobile) return location.reload(); // switch frame sets (rare: rotate / resize across the breakpoint)
       place();
     });
     ro.observe(st);
@@ -240,8 +231,8 @@ export default function Walkup({ media, photos }: { media: WalkupMedia; photos: 
       ref={root}
       id="walkup"
       aria-label="The walk-up — Record 03 lineup"
-      className="cv relative h-(--walk-m) bg-nero motion-reduce:h-svh md:h-(--walk-d)"
-      style={{ "--walk-m": `${(1 + TOTAL * SCROLL.mobile) * 100}svh`, "--walk-d": `${(1 + TOTAL * SCROLL.desktop) * 100}svh` } as CSSProperties}
+      className="cv relative hidden h-(--walk-d) bg-nero motion-reduce:h-svh desk:block"
+      style={{ "--walk-d": `${(1 + TOTAL * SCROLL) * 100}svh` } as CSSProperties}
     >
       <div ref={stage} className="sticky top-0 h-svh overflow-hidden">
         <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { Flip } from "gsap/Flip";
 import Grain from "@/components/Grain";
@@ -40,6 +40,14 @@ export default function Shop({ items }: { items: RailItem[] }) {
   const [gsm, setGsm] = useState<number | null>(null);
   const [sort, setSort] = useState<SortId>("featured");
   const [sheet, setSheet] = useState(false);
+  // the filter bar is stuck under the header: a solid band behind it, so cards slide under cleanly (none peek around it)
+  const [stuck, setStuck] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 120), { rootMargin: "-80px 0px 0px 0px" });
+    io.observe(sentinel.current!);
+    return () => io.disconnect();
+  }, []);
   const [per, setPer] = useState(7);
   // the server can't know the width: phones (2 per rail) keep the rails hidden until measured, so nothing jumps
   const [measured, setMeasured] = useState(false);
@@ -123,15 +131,33 @@ export default function Shop({ items }: { items: RailItem[] }) {
       </header>
 
       {/* filters */}
-      <div data-bar className="sticky top-[76px] z-40 mt-8 md:top-[88px] md:mt-12">
-        <div className="mx-3 rounded-[18px] bg-[#170a0c]/90 p-2 ring-1 ring-cream/10 backdrop-blur-[10px] md:mx-[4vw] md:p-2.5">
-        <div className="flex items-center gap-3">
-          <div role="group" aria-label="Category" className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {chips.map((f) => (
-              <button key={f.id} type="button" data-filter={f.id} aria-pressed={filter === f.id} onClick={() => change(() => setFilter(f.id))} className={chip(filter === f.id)}>
-                {f.label}
-              </button>
-            ))}
+      {/* sticky just under the header pill (it ends at 68 / 80 px); solid, so nothing shows through it */}
+      <div ref={sentinel} aria-hidden className="mt-8 h-px md:mt-12" />
+      <div data-bar className="sticky top-[76px] z-40 -mt-px md:top-[88px]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 -bottom-4 -top-[76px] -z-10 bg-[linear-gradient(180deg,#130809_0%,#130809_calc(100%-16px),transparent)] transition-opacity duration-300 md:-top-[88px]"
+          style={{ opacity: stuck ? 1 : 0 }}
+        />
+        <div className="mx-3 rounded-[18px] bg-[#170a0c] p-1.5 shadow-[0_16px_30px_-18px_rgb(0_0_0/0.9)] ring-1 ring-cream/10 md:mx-[4vw] md:p-2.5">
+        <div className="flex items-center gap-2 md:gap-3">
+          {/* phones + tablets: categories and weights in one sideways row that fades at the edge */}
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 pl-0.5 pr-6 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none] lg:pr-0.5 lg:[mask-image:none] [&::-webkit-scrollbar]:hidden">
+            <div role="group" aria-label="Category" className="flex shrink-0 gap-1.5">
+              {chips.map((f) => (
+                <button key={f.id} type="button" data-filter={f.id} aria-pressed={filter === f.id} onClick={() => change(() => setFilter(f.id))} className={chip(filter === f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <div role="group" aria-label="Fabric weight" className="flex shrink-0 items-center gap-1.5 border-l border-cream/10 pl-2.5 lg:hidden">
+              <span className="pr-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-cream/55">GSM</span>
+              {GSM.map((g) => (
+                <button key={g} type="button" data-gsm={g} aria-pressed={gsm === g} onClick={() => change(() => setGsm(gsm === g ? null : g))} className={chip(gsm === g)}>
+                  {g}
+                </button>
+              ))}
+            </div>
           </div>
           <div role="group" aria-label="Fabric weight" className="hidden items-center gap-1.5 border-l border-cream/10 pl-3 lg:flex">
             {GSM.map((g) => (
@@ -155,18 +181,16 @@ export default function Shop({ items }: { items: RailItem[] }) {
               ))}
             </select>
           </label>
-          <button type="button" onClick={() => setSheet(true)} className="min-h-11 shrink-0 rounded-full bg-cream/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors hover:bg-cream/20 md:hidden">
-            Sort
+          <button
+            type="button"
+            onClick={() => setSheet(true)}
+            aria-label="Sort"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-cream/10 text-cream transition-colors hover:bg-cream/20 active:bg-cream/25 md:hidden"
+          >
+            <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+              <path d="M5 3v12M2.5 12.5 5 15l2.5-2.5M13 15V3m-2.5 2.5L13 3l2.5 2.5" />
+            </svg>
           </button>
-        </div>
-        {/* GSM row (below lg) */}
-        <div role="group" aria-label="Fabric weight" className="mt-2 flex items-center gap-1.5 overflow-x-auto border-t border-cream/10 px-1 pt-2 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
-          <span className="pr-1 font-mono text-[10px] uppercase tracking-[0.18em] text-cream/45">GSM</span>
-          {GSM.map((g) => (
-            <button key={g} type="button" data-gsm={g} aria-pressed={gsm === g} onClick={() => change(() => setGsm(gsm === g ? null : g))} className={chip(gsm === g)}>
-              {g}
-            </button>
-          ))}
         </div>
         </div>
       </div>

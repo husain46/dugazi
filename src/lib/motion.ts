@@ -18,3 +18,6 @@ export const lowEnd = () => {
 };
 
 export const liteScript = `try{var n=navigator,m=n.deviceMemory||8,c=n.hardwareConcurrency||8,s=n.connection&&n.connection.saveData,d=matchMedia("(hover: hover) and (pointer: fine)").matches;if(s||(d?c<4||m<=2:c<=4||m<=4))document.documentElement.classList.add("lite")}catch(e){}`;
+
+/** Real desktops (mouse, ≥1025px): the scroll walk-up runs. Phones + tablets get the queue. Same as the `desk:` variant. */
+export const DESK = "(hover: hover) and (pointer: fine) and (min-width: 1025px)";

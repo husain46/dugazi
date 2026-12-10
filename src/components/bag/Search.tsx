@@ -98,7 +98,7 @@ export default function Search({ catalog }: { catalog: RailItem[] }) {
               <Logo className="size-9" />
               <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-cream/60">Search the rail</span>
             </span>
-            <button type="button" onClick={close} aria-label="Close search" className="flex h-11 items-center gap-3 rounded-full pl-4 pr-1.5 ring-1 ring-cream/20 transition-colors hover:bg-cream hover:text-burgundy">
+            <button type="button" onClick={close} aria-label="Close search" className="grid size-11 place-items-center rounded-full ring-1 ring-cream/20 transition-colors hover:bg-cream hover:text-burgundy active:bg-cream/20 md:flex md:w-auto md:gap-3 md:pl-4 md:pr-1.5">
               <kbd className="hidden font-mono text-[10px] uppercase tracking-[0.18em] md:block">Esc</kbd>
               <span className="grid size-8 place-items-center">
                 <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.4">

@@ -4,6 +4,8 @@ import Manifesto from "@/components/home/Manifesto";
 import OnlyCotton from "@/components/home/cotton/OnlyCotton";
 import PolyesterMelt from "@/components/home/melt/PolyesterMelt";
 import Walkup, { type WalkupMedia } from "@/components/home/walkup/Walkup";
+import Queue from "@/components/home/walkup/Queue";
+import DropLineup from "@/components/drop/DropLineup";
 import WhyDugazi from "@/components/home/why/WhyDugazi";
 import MakeOutfit from "@/components/home/outfit/MakeOutfit";
 import TheRail from "@/components/home/rail/TheRail";
@@ -30,6 +32,7 @@ function outfitShots(): Shot[] {
 }
 
 export default async function Home() {
+  const photos = looks.map((l) => ({ top: asset(photoPath(l.top)), bottom: asset(photoPath(l.bottom)) }));
   return (
     <main>
       {/* the hero is sticky inside this wrapper; the manifesto slides up over it */}
@@ -42,11 +45,15 @@ export default async function Home() {
       </div>
       {/* one boundary per scene: React hydrates (and commits effects for) each separately, yielding between them,
           instead of one long main-thread task for the whole page */}
+      {/* desktop: the scroll walk-up ending in the lineup; phones + tablets: the lineup row (no frame sequences) */}
       <Suspense>
-        <Walkup
-          media={publicJson<WalkupMedia>("/assets/walkup/frames.json", { clips: {}, lineup: null })}
-          photos={looks.map((l) => ({ top: asset(photoPath(l.top)), bottom: asset(photoPath(l.bottom)) }))}
-        />
+        <Walkup media={publicJson<WalkupMedia>("/assets/walkup/frames.json", { clips: {}, lineup: null })} photos={photos} />
+      </Suspense>
+      <Suspense>
+        <DropLineup photos={photos} home />
+      </Suspense>
+      <Suspense>
+        <Queue photos={photos} />
       </Suspense>
       <Suspense>
         <OnlyCotton model={asset("/assets/cotton/model.webp") ?? "/assets/walkup/model-1-end.jpg"} />

@@ -118,7 +118,8 @@ export default function Header() {
           </nav>
 
           <div className="flex items-center gap-1">
-            <SoundToggle />
+            {/* out of the way while the menu, search or bag is open */}
+            <SoundToggle hidden={open || !!panel} />
             <button type="button" onClick={openSearch} aria-label="Search (press /)" aria-keyshortcuts="/" className="grid size-11 place-items-center rounded-full transition-colors hover:bg-current/10">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <circle cx="10.5" cy="10.5" r="6.5" />
@@ -157,7 +158,7 @@ export default function Header() {
   );
 }
 
-function SoundToggle() {
+function SoundToggle({ hidden }: { hidden: boolean }) {
   const { enabled, toggle } = useSound();
   return (
     <button
@@ -165,7 +166,9 @@ function SoundToggle() {
       onClick={toggle}
       aria-pressed={enabled}
       aria-label={enabled ? "Sound on" : "Sound off"}
-      className="group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 transition-colors hover:bg-current/10"
+      tabIndex={hidden ? -1 : undefined}
+      aria-hidden={hidden || undefined}
+      className={`group flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 transition-[opacity,background-color] duration-300 hover:bg-current/10 ${hidden ? "pointer-events-none opacity-0" : ""}`}
     >
       <span aria-hidden className="flex h-3.5 items-end gap-[2px]">
         {[0.5, 1, 0.7, 0.85].map((h, i) => (

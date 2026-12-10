@@ -17,6 +17,7 @@
 - [x] 13 — Swap in real assets (nothing new arrived; audit + table in ASSETS.md)
 - [x] 14 — Mobile, speed, polish
 - [ ] 15 — Deploy + final QA
+- [x] Mobile + quality fix pass (queue lineup, sharp cut-outs, polyester, cards, reels, shop, search, outfit, header, glass)
 
 ## 00 — Setup (done)
 - Next.js **16.5.1** (create-next-app@latest; App Router, TS, Turbopack, `cacheComponents` on), Tailwind **v4** (tokens live in `src/app/globals.css` `@theme`, no tailwind.config).
@@ -293,6 +294,37 @@ SEO 100 and best practices 96–100 everywhere; accessibility 100 on all pages b
 | Seen on / DZ Circle / footer chrome | 59 / 60 / 60 | 60 / 60 / 60 | 60 / 60 / 60 | 58 / 60 / 60 |
 | /about scroll | 56 | — | 45 | 47 |
 
+## Mobile + quality fix pass (done, 2026-12-11, after prompt 15)
+| # | Fix | What changed |
+|---|---|---|
+| 1 | **The queue** (new) | `home/walkup/Queue.tsx`: the 5 matted models in a staggered diagonal queue on a burgundy studio floor with reflections, contact shadows and one warm spotlight. **Phones + tablets:** tap a model, swipe, the arrows or the dots (1/5) → he glides to the front-centre (transform only, 700 ms), the light holds on him, the rest step back and to the side and dim; his look card (top + bottom, ₹, Add, Add look) sits *under* the stage. **Desktop:** hover → he steps forward into the light, the rest dim; mouse-out returns; click → look card on the right. Arrow keys work. Positions are CSS container units (`cqw/cqh`), no JS per frame. Hit areas are the body only, so the ones behind stay tappable. |
+| 1 | Walk-up desktop only | `desk:` custom variant (`(hover: hover) and (pointer: fine) and (min-width: 1025px)`, = `DESK` in `lib/motion.ts`). Phones + tablets never load walk-up frames: the phone frame sets (`model-N/m/`, `lineup-m.webp`) are gone and `frames.mjs` makes desktop frames only. |
+| 1 | Lineup row kept | Phones + tablets get the "RECORD 03 · AVAILABLE NOW" row as its own section (`DropLineup home`, the real photo + tap sheet), title on one line. The **ghost figures** came from the canvas drawing the placeholder line under the lineup photo while it faded in; they're no longer drawn when the photo exists (`scene.ts items(…, photo)`). |
+| 2 | Sharp cut-outs | `scripts/matte.py` (uses the person mattes cached by `outfits.py`, no download): contour smoothed before thresholding, 2× (Lanczos + light unsharp), ~1.5 px feather, edge colours pulled from inside the body (no red/dark halo). `outfit/look-1..5.webp`, `cotton/model.webp` and the 10 composites in `outfits/` are now ~1600–1770 px tall (were ~885). `next.config` `images.qualities [60, 75, 90]`; models, lineup, reels stills at q90. |
+| 2 | Look closer | Phones: the model is sized so his head stays under "Look closer. / HERITAGE RUGBY POLO · 240 GSM". The particle layer now fades in only as the burst starts (its dots on the rim made the edge look ragged at rest). |
+| 3 | Polyester | Rainbow/iridescent film removed. Dark graphite sheet with slow folds and one cold, narrow specular streak; POLYESTER in pale grey laminate; the ember burn edge is unchanged; cotton knit + burgundy COTTON underneath. Label "RECORD 03 / NO POLYESTER" + serif line over the plastic (fade out as it burns). Words moved below the label. |
+| 4 | Why DZ cards | 1 column under 420 px, 2 above, 4 on desktop; panel no longer clips (`overflow-hidden` removed); entrance tween clears its props when done. Cards grow with their text. |
+| 5 | Seen on | The reel is the featured middle phone (raised on desktop; the row starts scrolled to it on phones). Autoplays muted + inline at 50% in view, pauses out of view; tap toggles with a play/pause icon flash; a tap-pause holds until it leaves the screen. "Tap to play" and "Muted" labels removed. |
+| 6 | Shop bar | One row: categories + GSM in a sideways scroller with a fade edge; Sort is a 44 px icon button outside it (never covers a chip). Solid bar; once stuck under the header a solid band sits behind it, so cards slide under cleanly. |
+| 7 | Search / sound | Search ✕ is a 44 px circle with the ✕ centred on phones (pill with "Esc" on desktop). The header sound toggle hides while the menu, search or bag is open. |
+| 8 | Make your outfit | LineCard measures the screen on open and flips side or narrows (never cut off). Phone total bar is compact (total + Add full look; the picks are ticked in the rows) and the rows have bottom padding equal to the bar. |
+| 9 | Header | `scroll-margin-top: 96px` on any `#id` that isn't a section (headings, cards); the hash-align in `SmoothScroll` honours it. |
+| 10 | Glass fallback | `.glass` = 7% cream over a deep-wine tint, so with the blur off (Brave setting, old WebViews, `html.lite`) it's still a solid deep-wine card; `@supports not (backdrop-filter)` → solid wine glass. New buttons are ≥ 44 px with an `active:` state; nothing new is hover-only. |
+
+| 2 | Hero cut-out | `film/hero-cutout.webp` kept a sliver of the original backdrop (pixel blocks + red noise) between his right arm and torso; `python scripts/matte.py hero` cuts it with a feathered polygon (run once on the original; re-running is harmless). |
+| 10 | Why DZ product links | "At this weight" chips are 44 px tall on phones (were 32). |
+
+**QA** — screenshots in `_refs/screens/p16/` (`before/`, `after/`, `queue/`, `queue2/`, `qa/`, `nobf/`). Scripts `_refs/audit-tools/p16-shots.mjs`, `p16-queue.mjs`, `p16-qa.mjs`, `p16-err.mjs`.
+
+| Check | Result |
+|---|---|
+| `npm run build` | 0 errors, 0 warnings. `eslint` on changed files clean |
+| Console errors + h-scroll (`p16-err`), 390 + 1440, /, /shop, /about, /drop, /product | clean on all 10 |
+| Sweep 360, 390, 430, 768, 1024, 1440, 1920 (`p16-qa`) | no horizontal scroll, no broken images; only `reel-1.mp4 net::ERR_ABORTED` (the browser cancelling a range request when the reel pauses, harmless) |
+| Backdrop-filter off (`nobf/`) | glass falls back to solid deep wine; header, bag, search, cards readable |
+| Queue (`queue2/`) | 390: tap, swipe, dots, card under stage; 1440: hover steps forward, click opens card |
+| Lighthouse mobile (local, this PC) | home 64, shop 57, product 58; a11y 96–100, SEO 100. **Below the 80 target.** This PC benchmarks ~950 (slow), so simulated TBT is inflated (main thread 7 s: GSAP/Three init + hydration). Run PageSpeed Insights on the Vercel URL for the real number. |
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -319,13 +351,13 @@ SEO 100 and best practices 96–100 everywhere; accessibility 100 on all pages b
 - Cotton scene: the first activation on a cold browser can hitch ~0.6 s (ANGLE shader compile + context). **Prompt 14:** context + shaders are warmed while the visitor pauses scrolling (`mountGL` `warm`).
 - Hero lens still uses a `sin()` hash; if seams ever show inside the lens, switch it to the integer hash used in `melt.ts`.
 - Outfit flat-lay uses **back views** (that's what the studio shots show) and the Heavy Jogger cut-out has a straight cropped waistband (temporary photo). The Osseous tee is cut from the lifestyle photo, so its left sleeve edge is straight where the arm was. Front studio shots will fix all three: drop them in `products/` and re-run `python scripts/prep.py outfit`.
-- Look models on the outfit stage are ~880px tall (that's the whole person in the 941px AI still), so a little soft on 2× screens at 1920. Higher-res end stills would fix it.
+- Look models (`outfit/look-N.webp`, used by the queue, outfit builder and cotton scene) are now 2× Lanczos re-cuts of the 941px AI stills (`scripts/matte.py`): clean edges, but detail is still that of a 941px photo. Higher-res end stills would fix it; re-run `python scripts/matte.py looks` after replacing them.
 - `textures.ts` (knit + noise) is the place for any future procedural cloth (prompt 07 melt/gradient, 09 product weave).
 
 - Rail/shop: desktop hover at 4× CPU is ~26 fps. The limit is page-wide (each cursor move makes a main frame; Layerize/Commit ~3 ms on this long page), not the rail; phones have no cursor and hold 60. **Prompt 14:** cursor/callout layers made compositor-only; still ~22 fps hover at 4× CPU on desktop (1× holds 58). Open.
 - Rail + shop cut-outs are **back views** at 533×666 (the studio shots). Front, higher-res shots will look much better hanging.
 - Shop: the **Shorts** filter is always empty (no shorts in products.ts; `extra-cream-shorts.jpg` has no price). 7 products show "Coming to the rail" cards until their photos arrive.
-- Composites are made from 941px-tall AI stills (same softness as the looks). Rerun `python scripts/outfits.py` if the end frames change.
+- Composites are made from 941px-tall AI stills (same softness as the looks). Rerun `python scripts/outfits.py` if the end frames change, **then `python scripts/matte.py composites`** (edge clean + 2×; it skips files already over 1400px).
 
 - Rail desktop **hover/drag at 4× CPU** measured 18–22 / 34–36 fps today vs 26 / 41 in prompt 08's table. Rest is 60 everywhere and phones hold 60. Ruled out: `var()` in keyframes (replaced by fixed keyframe sets, no change). Could not build the prompt-08 commit side by side to compare on today's machine (Turbopack refuses a junctioned node_modules; stopped after 2 tries), so part of the gap may be machine load. Still the known page-wide hover cost from prompt 08; revisit in prompt 14.
 - New tops need `python scripts/fit.py` after `prep.py outfit` (fit.json); without an entry a top uses a generic fit.
@@ -356,6 +388,10 @@ SEO 100 and best practices 96–100 everywhere; accessibility 100 on all pages b
 - The about timeline thread shows crisply through the glass cards at 1920 (behind the type); reads as intended, but a blur-backed card would hide it.
 - Hash links rely on `useHashAlign` (SmoothScroll); Lenis `anchors` stays off.
 - Values card entrance on /about drops to ~50 fps for its 1 s stagger (glass blur during the move), same as Why DZ.
+
+- **Fix pass (p16):** phones + tablets (< 1025px or touch) show the lineup row + the queue, not the walk-up film; desktop with a mouse gets the walk-up then the queue. A touch laptop over 1024px counts as touch. `frames.mjs` (v4) no longer makes phone frame sets.
+- Lighthouse mobile still below 80 on this machine (home 64, shop 57, product 58); main-thread work ~7 s under 4× simulated CPU on a slow PC. Measure on Vercel with PageSpeed Insights before chasing it further.
+- The C: drive on this PC is full (0–120 MB free). QA runs used `D:/dz-tmp`; left-over Playwright/Chrome temp profiles and the node compile cache were cleared. Free space on C: before the next heavy build or Lighthouse run.
 
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Prompt 13 found no new files; placeholders stay until these arrive (table in ASSETS.md §2c).

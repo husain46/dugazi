@@ -511,8 +511,8 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
           </div>
         </div>
 
-        {/* ---------- pickers (mobile): swipe rows ---------- */}
-        <div className="md:hidden">
+        {/* ---------- pickers (mobile): swipe rows; bottom padding = the sticky total bar, so it never sits on a row ---------- */}
+        <div className="pb-[88px] md:hidden">
           {(
             [
               ["Tops", tops],
@@ -531,7 +531,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
         </div>
 
         {/* ---------- total bar (sticky on phones) ---------- */}
-        <div className="sticky bottom-0 z-20 -mx-4 mt-6 px-3 pb-3 md:static md:mx-0 md:mt-6 md:px-0 md:pb-0">
+        <div className="sticky bottom-0 z-20 -mx-4 -mt-[88px] px-3 pb-3 md:static md:mx-0 md:mt-6 md:px-0 md:pb-0">
           <div
             aria-live="polite"
             className={`pointer-events-none absolute -top-3 left-1/2 flex -translate-x-1/2 -translate-y-full items-center gap-2 whitespace-nowrap rounded-full bg-cream px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-burgundy shadow-[0_14px_30px_-10px_rgb(0_0_0/0.5)] transition-[opacity,translate] duration-400 ${
@@ -550,7 +550,7 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
           <div className="glass flex items-center gap-3 rounded-[20px]! bg-[#2b040b]! p-3 pl-4 md:bg-wine/40! md:gap-6 md:p-4 md:pl-7">
             <dl className="grid min-w-0 flex-1 gap-1 md:flex md:items-center md:gap-6">
               {[topPiece, bottomPiece].map((p, i) => (
-                <div key={i} className="flex min-w-0 items-baseline gap-2 md:block">
+                <div key={i} className="hidden min-w-0 items-baseline gap-2 md:block">
                   <dt className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-cream/50 md:block">{i ? "Bottom" : "Top"}</dt>
                   <dd className="flex min-w-0 items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] md:mt-1 md:text-[14px]">
                     {p ? (

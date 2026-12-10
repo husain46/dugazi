@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* real desktops (mouse, ≥1025px): the scroll walk-up. Phones + tablets get the queue instead. Same query as DESK in lib/motion.ts */
+@custom-variant desk (@media (hover: hover) and (pointer: fine) and (min-width: 1025px));
+
 @theme {
   --color-burgundy: #800020;
   --color-wine: #4b0a14;
@@ -28,12 +31,31 @@
   .tap::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
 }
 
+/* 7% cream over a deep-wine tint: with the blur it reads as glass; where the blur is off (Brave setting, old
+   WebViews, html.lite) it is still a solid deep-wine card, never a see-through box */
 @utility glass {
-  background: rgb(255 243 214 / 0.07);
+  background: linear-gradient(rgb(255 243 214 / 0.07), rgb(255 243 214 / 0.07)), rgb(75 10 20 / 0.42);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgb(255 243 214 / 0.16);
   border-radius: 18px;
+}
+/* reel play / pause feedback */
+@keyframes dz-flash {
+  from { opacity: 1; scale: 1; }
+  to { opacity: 0; scale: 1.3; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: linear-gradient(rgb(255 243 214 / 0.06), rgb(255 243 214 / 0.06)), rgb(52 8 18 / 0.94);
+  }
+}
+
+/* anything linked to by #id that isn't a whole section (sections carry their own top padding) lands under the
+   fixed header pill (68 px phones, 80 px desktop), not behind it */
+:where(h1, h2, h3, p, div, article, form)[id] {
+  scroll-margin-top: 96px;
 }
 
 html {

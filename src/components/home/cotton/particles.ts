@@ -52,6 +52,8 @@ void main() {
   float light = .5 + .65 * exp(-dot(lp, lp) / (.36 * uH * uH));
   vColor = mix(mix(aColor, cotton * light, smoothstep(0., .6, b)), cream * (.93 + .07 * aSeed.z), ef);
   vAlpha = mix(mix(1., mix(.5, .95, aSeed.z) / (1. + dz * 9.), eb), 1., ef);
+  // at rest the sharp cut-out shows alone (dots on its rim read as a ragged edge); they take over as it fades
+  vAlpha *= smoothstep(0., .05, uBurst);
   vSoft = .15 + eb * (1. - ef) * .85;
 }`;
 
@@ -158,7 +160,8 @@ function place(d: Data, W: number, H: number) {
   d.W = W;
   d.H = H;
   // him: full body, centred, feet near the bottom
-  const fh = H * (mobile ? 0.68 : 0.8);
+  // phones: his head stays under the "Look closer." lines (they end ~200px from the top)
+  const fh = mobile ? Math.min(H * 0.6, H * 0.9 - 214) : H * 0.8;
   const fw = (fh * m.w) / m.h;
   const y0 = -H / 2 + H * (mobile ? 0.1 : 0.07);
   d.fig = { w: fw, h: fh, y0 };

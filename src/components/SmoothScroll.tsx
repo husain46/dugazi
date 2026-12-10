@@ -62,7 +62,8 @@ function useHashAlign() {
       const id = decodeURIComponent(location.hash.slice(1));
       const el = id ? document.getElementById(id) : null;
       if (!el) return;
-      const top = el.getBoundingClientRect().top;
+      // headings / anchors inside a section keep clear of the fixed header (scroll-margin-top in globals.css)
+      const top = el.getBoundingClientRect().top - (parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
       if (Math.abs(top) < 2) return;
       const y = top + window.scrollY;
       if (lenis) lenis.scrollTo(y, { immediate: true, force: true });

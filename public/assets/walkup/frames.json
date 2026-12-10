@@ -1,46 +1,39 @@
 {
-  "mobileWindow": 0.44,
   "clips": {
     "1": {
-      "desktop": 72,
-      "mobile": 30,
+      "frames": 72,
       "poster": true,
       "settle": {
         "s": 1.23,
         "x": -0.1188,
         "y": -0.0193
       },
-      "stamp": "3:1513303:117314:3.6"
+      "stamp": "4:1513303:117314:3.6"
     },
     "2": {
-      "desktop": 72,
-      "mobile": 30,
+      "frames": 72,
       "poster": true,
-      "stamp": "3:1430415:114701:"
+      "stamp": "4:1430415:114701:"
     },
     "3": {
-      "desktop": 72,
-      "mobile": 30,
+      "frames": 72,
       "poster": true,
-      "stamp": "3:1306934:103019:"
+      "stamp": "4:1306934:103019:"
     },
     "4": {
-      "desktop": 72,
-      "mobile": 30,
+      "frames": 72,
       "poster": true,
-      "stamp": "3:1268561:103042:"
+      "stamp": "4:1268561:103042:"
     },
     "5": {
-      "desktop": 72,
-      "mobile": 30,
+      "frames": 72,
       "poster": true,
-      "stamp": "3:1380009:126388:"
+      "stamp": "4:1380009:126388:"
     }
   },
   "lineup": {
-    "desktop": "/assets/walkup/lineup.jpg",
-    "mobile": "/assets/walkup/lineup-m.webp",
+    "src": "/assets/walkup/lineup.jpg",
     "matte": "/assets/walkup/lineup-matte.webp",
-    "stamp": "3:227462"
+    "stamp": "4:227462"
   }
 }
