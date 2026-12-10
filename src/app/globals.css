@@ -341,3 +341,30 @@ html:not(.intro-seen) { overflow: hidden; }
 ::view-transition-group(dz-morph) { animation-duration: 0.8s; animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1); }
 ::view-transition-old(dz-morph), ::view-transition-new(dz-morph) { height: 100%; object-fit: cover; animation-duration: 0.8s; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
+
+/* Drop film: title card words fade up from blur (DropFilm sets [data-title]) */
+.film-in { opacity: 0; transform: translateY(18px); filter: blur(10px); transition: opacity 0.9s ease, transform 1.2s cubic-bezier(0.23, 1, 0.32, 1), filter 0.9s ease; }
+.film[data-title] .film-in { opacity: 1; transform: none; filter: none; }
+
+/* DZ Circle: wrong email shake; success = a thread stitches the ring, then the check */
+.circle-shake { animation: pdp-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.circle-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: circle-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.circle-draw-2 { animation-duration: 0.55s; animation-delay: 0.7s; }
+@keyframes circle-draw { to { stroke-dashoffset: 0; } }
+.circle-line { animation: circle-line 0.8s cubic-bezier(0.23, 1, 0.32, 1) 0.9s both; }
+@keyframes circle-line { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
+.circle-done { animation: pdp-fade 0.4s ease both; }
+
+/* Footer chrome word fallback (reduced motion, low-end, no WebGL): polished-steel gradient text */
+.chrome-text {
+  background: linear-gradient(180deg, #fffaf0 0%, #d9d3cb 22%, #6f6863 46%, #2a2522 50%, #8d857e 58%, #f3ede4 78%, #a39b92 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-in { transition: opacity 0.4s ease; transform: none; filter: none; }
+  .circle-shake, .circle-done { animation: none; }
+  .circle-draw { animation: none; stroke-dashoffset: 0; }
+  .circle-line { animation: none; }
+}

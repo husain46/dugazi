@@ -257,6 +257,18 @@ def outfit():
     save_webp(p("outfit", "osseous-tee.webp"), trim(np.dstack([bgr, a])), 88)
 
 
+# ---------- 7. floating tee (home scene 10) ----------
+def tee():
+    """products/extra-gandaberunda-tee.jpg → tee/gandaberunda.webp: cut out, rust backdrop keyed out of the edges,
+    upscaled 2× (Lanczos + light unsharp) so the plane stays crisp at ~70svh on 2× screens. The print is untouched."""
+    print("tee")
+    img = trim(cutout(p("products", "extra-gandaberunda-tee.jpg")), 4)
+    big = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_LANCZOS4)
+    rgb = big[..., :3].astype(np.float32)
+    big[..., :3] = np.clip(rgb * 1.35 - cv2.GaussianBlur(rgb, (0, 0), 2.2) * 0.35, 0, 255).astype(np.uint8)
+    save_webp(p("tee", "gandaberunda.webp"), big, 90)
+
+
 # ---------- 6. turntable figure boxes (product page: figure placement, zoom boxes, tag arrow) ----------
 def turnbox():
     """Person box per desktop turntable frame (x0, y0, x1, y1 as fractions) -> turntable.json "boxes". Mobile frames
@@ -284,7 +296,7 @@ def turnbox():
 if __name__ == "__main__":
     import sys
 
-    steps = {"cotton": cotton, "outfit": outfit, "turnbox": turnbox}
+    steps = {"cotton": cotton, "outfit": outfit, "turnbox": turnbox, "tee": tee}
     if sys.argv[1:2] and sys.argv[1] in steps:
         steps[sys.argv[1]]()
         sys.exit()

@@ -121,6 +121,9 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 | `outfit/fit.json` | Hanger fit per top cut-out (neckline, shoulder seams, arm slope, neck depth), made by `python scripts/fit.py`. Re-run after `prep.py outfit` | Rail + shop + product hangers (09) |
 | `turntable/turntable.json` → `boxes` | Person box per rugby turntable frame (`python scripts/prep.py turnbox`, rembg) | Product page figure placement + zoom boxes (09) |
 | `cotton/model.webp` | Full-body cut-out of model 1 (Rugby Polo + Authentic Jogger) from `walkup/model-1-end.jpg`, shoes kept, reflection + studio gaps removed (`prep.py cotton`). 314×885 | "Only cotton allowed" particles (06) |
+| `tee/gandaberunda.webp` | Cut-out of `products/extra-gandaberunda-tee.jpg`, 2× upscaled (`python scripts/prep.py tee`) | Floating tee (11) |
+| `film/reel-1.jpg` | Poster frame of `reel-1.mp4` at 5.5 s (the polo, not the shoes) | Seen on (11) |
+| `footer/dugazi.json` | DUGAZI in Anton as one SVG path (`python scripts/glyphs.py`) | Footer chrome word (11) |
 
 ## 3. Still missing
 - **Founder photo** `about/umang.jpg`: no photo is clearly Umang. Use the silhouette placeholder.
@@ -132,4 +135,5 @@ All `.jpg` stills were really PNG / lossless WebP; converted to real JPEG q92 at
 - Films: `film/hero.mp4`, `film/drop-1..4.mp4`, `film/floating-tee.mp4`, `film/cotton-macro.jpg`.
 - `about/workshop.mp4`, `about/thread.mp4`. (`rail/rail.jpg` is no longer needed: the rail is built in code on `rail/concrete.jpg`.)
 - Sound: `sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3`.
-- More creator reels (`film/reel-2..n.mp4`) for "Seen on". Ask the creator before publishing `reel-1`.
+- More creator reels (`film/reel-2..n.mp4`) for "Seen on". Ask the creator before publishing `reel-1` (and for the handle: the card shows `@creator`).
+- RECORD 03 drop date (film title card shows DATE TBC). Front shot of the Gandaberunda tee.

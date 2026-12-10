@@ -6,6 +6,10 @@ import Walkup, { type WalkupMedia } from "@/components/home/walkup/Walkup";
 import WhyDugazi from "@/components/home/why/WhyDugazi";
 import MakeOutfit from "@/components/home/outfit/MakeOutfit";
 import TheRail from "@/components/home/rail/TheRail";
+import FloatingTee from "@/components/home/tee/FloatingTee";
+import DropFilm from "@/components/home/film/DropFilm";
+import SeenOn from "@/components/home/SeenOn";
+import DzCircle from "@/components/home/DzCircle";
 import { cutoutPath, lookPieces, looks, photoPath, pieceKey, type Shot } from "@/data/products";
 import { asset, publicDir, publicJson } from "@/lib/assets";
 import { railItems } from "@/lib/rail";
@@ -47,6 +51,13 @@ export default async function Home() {
         shots={outfitShots()}
       />
       <TheRail items={await railItems()} />
+      <FloatingTee src={asset("/assets/tee/gandaberunda.webp") ?? "/assets/products/extra-gandaberunda-tee.jpg"} />
+      <DropFilm />
+      <SeenOn
+        reel={asset("/assets/film/reel-1.mp4") ? { src: "/assets/film/reel-1.mp4", poster: asset("/assets/film/reel-1.jpg") ?? "/assets/film/hero.jpg" } : null}
+        stills={["/assets/models/real-1.jpg", "/assets/film/hero.jpg"].filter((p) => asset(p))}
+      />
+      <DzCircle />
     </main>
   );
 }

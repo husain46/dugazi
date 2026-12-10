@@ -44,6 +44,13 @@ export default function BuyView({ p }: { p: ProductView }) {
   const pair = model ? (p.kind === "top" ? model.bottom : model.top) : null;
   const look = model ? (p.kind === "top" ? [self, pair!] : [pair!, self]) : null;
 
+  // the footer's "Size guide" link lands here with #size-guide: open the guide
+  useEffect(() => {
+    if (location.hash !== "#size-guide") return;
+    const id = requestAnimationFrame(() => setGuide(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   // phones: the sticky bar shows once the buy view is reached
   useEffect(() => {
     const el = root.current!;

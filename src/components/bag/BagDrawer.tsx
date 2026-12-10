@@ -119,10 +119,14 @@ export default function BagDrawer({ catalog }: { catalog: RailItem[] }) {
                     ))}
                   </ul>
                   {suggest && <CompleteLook {...suggest} />}
-                  <p className="mt-5 flex items-center gap-3 rounded-[14px] border border-dashed border-tan/45 px-4 py-3 text-[12.5px] leading-snug text-cream/80">
+                  <Link
+                    href="/#dz-circle"
+                    onClick={close}
+                    className="mt-5 flex items-center gap-3 rounded-[14px] border border-dashed border-tan/45 px-4 py-3 text-[12.5px] leading-snug text-cream/80 transition-colors duration-200 hover:border-tan hover:text-cream"
+                  >
                     <span className="shrink-0 rounded-full bg-tan px-2 py-1 font-mono text-[9.5px] font-semibold tracking-[0.12em] text-wine">10% OFF</span>
                     Join DZ Circle for 10% off your first order.
-                  </p>
+                  </Link>
                 </>
               ) : (
                 <Empty catalog={catalog} />

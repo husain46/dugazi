@@ -12,7 +12,7 @@
 - [x] 08 — Outfit composites + fixes, hanger rail + shop page
 - [x] 09 — Rail fix + product page
 - [x] 10 — Bag + search
-- [ ] 11 — Floating tee, drop film, seen on, DZ Circle, footer
+- [x] 11 — Floating tee, drop film, seen on, DZ Circle, footer
 - [ ] 12 — About + Drop page
 - [ ] 13 — Swap in real assets
 - [ ] 14 — Mobile, speed, polish
@@ -205,6 +205,17 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 - Overlays: `z-[58]` (above header, under the film grain + flying images). Opening/closing is transform/opacity (CSS transitions), hidden overlays are `visibility:hidden` + `inert`, contents + images mount on first open (lazy `next/image`). Reduced motion: instant open/close, no flight (adds land at once), no stitch/toast/hit animations.
 - Checked (prod + dev, headless Chrome) at 1440 and 390 + reduced motion: focus trap (20 Tabs stay inside), Esc, click outside, real add from /product/crest-polo (flight → drawer, count 1), size/qty/remove/undo persisted, checkout, "/" + mobile tap focus the input, 8 queries, Enter → /product/linen-club-polo. No console errors. Screens `_refs/screens/p10/` (`{1440,390}-bag-empty`, `-bag-2-items`, `-bag-undo`, `-bag-after-add`, `-fly-mid`, `-checkout`, `-search-open`, `-search-results`, `-search-empty`, `rm-bag`). Script `_refs/audit-tools/p10.mjs`.
 
+## 11 — Floating tee, drop film, seen on, DZ Circle, footer (done, 2026-12-10)
+Homepage after the rail: FLOATING TEE → DROP FILM → SEEN ON → DZ CIRCLE, then the footer (layout, every page). All visuals are code (no AI video).
+- **Floating tee** (`home/tee/FloatingTee.tsx` + `tee.ts`): `tee/gandaberunda.webp` (new `python scripts/prep.py tee`: rembg cut-out, 2× Lanczos + light unsharp; the print is untouched) on a 40×46 plane bent into cloth in the vertex shader (chest curve, ripple growing to the hem, hem sway), matte light on top of the photo's own light, contact shadow that tightens as it dips. CSS room: wall gradient, one warm conic spotlight, floor line, floor glow. Scroll turns it ±55° (never edge-on); the back print faces you at the section's middle, where a cream callout ("Gandaberunda · Back-neck print") tracks the print in 3D (mirrored to the left on phones). Copy: THE GANDABERUNDA / serif line / RECORD 03 · COMING SOON. No price, no button. Reduced motion / lite / no WebGL: the still cut-out in the same room.
+- **Drop film** (`home/film/DropFilm.tsx` + `film.ts` + `hum.ts`): one continuous 18.5 s shot, every frame a pure function of the clock: cotton fibres drift in a warm beam (point sprites, depth blur) → gather into a spinning cream thread (tube computed in the shader, 3 plies) → the thread dives at a brushed-steel wall, the hot tip hits (flash + ~520 sparks with gravity, streak sprites) → the tip stitches the DZ mark into the steel (running stitch, `DZ_PATHS` sampled by arc length; fresh stitches glow and cool; ~620 sparks off the tip) → the thread is cut, the camera pulls back, title card: RECORD 03 / DROPPING SOON / `__ · __ · ____` + **DATE TBC**. Letterbox bars (2.39:1 on desktop), grain, vignette, camera drift. Bars: timecode, scene caption (01 Cotton … 05 Record 03), progress line, Pause/Play, Replay, Sound (off by default; generated hum + a spark crackle at the hit, WebAudio, no files). Plays while ≥35% on screen, pauses off screen, holds on the title card. The clock advances only inside the render loop, so the film never runs ahead of a loading/frozen canvas; paused/ended frames are not redrawn. Reduced motion / lite / no WebGL: the title card only (with the DZ mark). Dev-only `window.__film` pins frames for screenshots.
+- **Seen on** (`home/SeenOn.tsx`): SEEN ON + "Born on the court.", three CSS phone frames (row on desktop with the reel raised in the middle; snap-scroll on phones). `film/reel-1.mp4` (poster `film/reel-1.jpg`, new, frame at 5.5 s) plays muted on hover / tap, pauses off screen, and loops 3.2–9.5 s only (skips the shoe close-up opening and the Instagram end card). Credit is the placeholder `@creator` + "Rugby Polo". Other two cards: `models/real-1.jpg`, `film/hero.jpg` with "More reels soon" (no play icon).
+- **DZ Circle** (`home/DzCircle.tsx`): burgundy glass card, JOIN THE DZ CIRCLE + "10% off your first order. Drops before anyone else.", email (16px, autocomplete) + magnetic Join (`Button`). Bad email → shake + "That email doesn't look right." Good email → a thread stitches the ring, then the check (SVG mask over running stitches) + "You're in." + "Demo signup — nothing was sent or stored". Nothing leaves the page. The bag drawer's 10% note now links to `/#dz-circle`.
+- **Footer** (`Footer.tsx` + `footer/ChromeWord.tsx` + `chrome.ts`): links Shop, Drop, About, Size guide (→ `/product/heritage-rugby-polo#size-guide`, which now opens the guide), Shipping, Exchange (→ dugazi.com Shopify policy pages), Contact (mailto); Instagram @dugazi_, +91 8169991725 (tel), dugazi.care@gmail.com shown as text links; © 2026 DUGAZI · Made in India. Only cotton allowed. · Site by DOPEORCA. Links stack on phones. Giant DUGAZI: the real Anton outlines (`footer/dugazi.json`, new `python scripts/glyphs.py`) extruded with a bevel, metalness 1 / roughness .07, lit only by a PMREM studio (dark room, bright band above eye level + dark horizon line = chrome stripe, wine floor, tall strips). The studio turns slowly = the light sweep; mouse tilts the word. On scroll ~6,500 cream particles (2,600 on phones) gather into the letters, then the chrome rises out of them (opacity + extrusion depth). Reduced motion / lite / no WebGL: Anton with a chrome gradient.
+- `lib/gl.ts`: `mountGL` now gives up after 10 s of shader compiling and shows the scene's still (a hung compile used to leave a blank scene).
+- Checked (dev + prod, headless Chrome, GPU) at 1440, 1920, 390 (+ lite phone, + reduced motion): no console errors or warnings on /, /shop, /product/heritage-rugby-polo#size-guide. Screens `_refs/screens/p11/` (`{1440,1920,390}-tee`, `-film-1-fibres` … `-film-5-title`, `-seen-on`, `-circle-error`, `-circle-done`, `-footer-forming`, `-footer-chrome`; `390-lite-*`; `1440-rm-footer`). Scripts `_refs/audit-tools/p11*.mjs`.
+- **FPS (prod, rAF over each interaction)**: 1440 / 1920 / 390 → floating tee 58 / 58.5 / 58.5, drop film 60 / 60 / 60, seen on 59 / 60 / 60, DZ Circle 60 / 60 / 60, footer chrome 60 / 60 / 60. 390 at 4× CPU: tee 45, film 50, seen on 58, circle 60, footer 60 (real ≤4-core phones get the stills).
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -247,11 +258,24 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 - Size guide numbers are **sample measurements** (labelled as such). Replace with DUGAZI's chart.
 - The view-transition morph needs Chrome/Edge/Safari 18+; Firefox gets the GSAP panel fallback. A very slow first load (>2.4 s) skips the morph and just navigates.
 
-- Bag: the DZ Circle note is text only; prompt 11 builds the signup (link it from the drawer then). Checkout is a demo screen; the real site hands the bag to Shopify (Storefront API cart → checkoutUrl).
+- Bag: the DZ Circle note links to `/#dz-circle`. Checkout is a demo screen; the real site hands the bag to Shopify (Storefront API cart → checkoutUrl).
 - Bag/search thumbnails are the back-view cut-outs (same as the rail).
+
+- **Reel-1: get the creator's permission (and their handle for the credit) before it goes live.** The card shows `@creator` until then. The clip has the creator's handle burned in (IG watermark) and opens on what look like leather shoes, hence the 3.2–9.5 s loop.
+- Footer Shipping / Exchange go to `dugazi.com/policies/shipping-policy` and `/policies/refund-policy` (standard Shopify paths, not verified live). Confirm with the client or point them at the real pages.
+- RECORD 03 date is "DATE TBC" in the film. Drop it into `DropFilm.tsx` (title card) when known.
+- Drop film sparks: camera-facing streak quads (instanced) never showed on ANGLE/D3D11 and a debug variant failed to compile; stopped after 2 tries and switched to point sprites that draw the streak (looks the same, simpler shader).
+- Floating tee uses the one studio photo (the back), so it turns ±55° instead of a full 360°. A front photo would allow a full turn.
+- 390 at 4× CPU: tee ~45 fps, film ~50 fps. Revisit in prompt 14 if needed (e.g. fewer tee segments, lower film DPR on phones).
+- Headless test machine has 4 threads = a lite phone under `liteScript`; the p11 scripts fake 8 threads to test the full scenes on 390 (`LITE=1` for the real lite path).
+- `scripts/glyphs.py` reads Anton from the `.next` font cache by family name. When the licensed display font replaces Anton, point it at the new font and re-run it (and keep the extrusion/bevel values in `chrome.ts`).
 
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
+- Creator permission + handle for `film/reel-1.mp4`; more reels `film/reel-2..n.mp4` for Seen on.
+- RECORD 03 drop date.
+- Gandaberunda tee: a front studio shot (full 360° turn) and a higher-res back shot (the 533×666 source is upscaled 2×); name + price if it becomes a product.
+- Optional: a real ambient track for the drop film (`sfx/film-hum.mp3`); a generated hum plays until then.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.
 - `public/assets/film/hero.webm` (VP9 **with alpha**, model only, ~5–8s loop) is the best hero film; `hero.mp4` also works (feathered, burgundy studio background). Prompt 13 can cut a plain mp4 out frame-by-frame with rembg if needed.
 - `public/assets/film/cotton-macro.jpg` — tileable macro of the polo's knit (optional; procedural weave until then).

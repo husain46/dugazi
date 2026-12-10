@@ -98,7 +98,8 @@ export function mountGL(
       if (dead || my !== token || holder !== self) return;
       live = build();
       live.resize(host.clientWidth, host.clientHeight);
-      await live.ready;
+      // a shader that never finishes compiling (driver bug, failed link) must not leave a blank scene
+      await Promise.race([live.ready, new Promise((_, no) => setTimeout(() => no(new Error("compile timeout")), 10000))]);
     } catch {
       // no usable WebGL (blocklisted GPU, context limit): the scene shows its still instead
       return fail();
