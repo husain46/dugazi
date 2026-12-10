@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatPrice, looks, type Product } from "@/data/products";
-import { useBag } from "@/store/bag";
+import { addToBag } from "@/lib/flyToBag";
 import { LINEUP, type Rect } from "./scene";
 
 export type Piece = { slug: string; colour: string; product: Product; swatch: string; photo: string | null };
@@ -28,9 +28,8 @@ export function Thumb({ piece, className, sizes = "80px" }: { piece: Piece; clas
   );
 }
 
-/** "Add" → bag (size M until the size picker lands in the product page). Shows "Added" for a moment. */
+/** "Add" → flies to the bag in size M (changeable in the bag). Shows "Added" for a moment. */
 function AddButton({ pieces, label = "Add", className = "" }: { pieces: Piece[]; label?: string; className?: string }) {
-  const add = useBag((s) => s.add);
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -40,8 +39,9 @@ function AddButton({ pieces, label = "Add", className = "" }: { pieces: Piece[];
   return (
     <button
       type="button"
-      onClick={() => {
-        pieces.forEach((p) => add({ slug: p.slug, colour: p.colour, size: "M" }));
+      onClick={(e) => {
+        const card = e.currentTarget.closest("li, [data-card]") ?? e.currentTarget;
+        void addToBag(pieces.map((p) => ({ slug: p.slug, colour: p.colour, size: "M", img: p.photo })), card);
         setDone(true);
       }}
       className={`relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-mono text-[10px] uppercase tracking-[0.18em] ring-1 transition-colors duration-300 ${
@@ -71,6 +71,7 @@ function PieceCard({ piece, x, y, run, side, shown, delay }: { piece: Piece; x: 
         />
       </svg>
       <div
+        data-card
         className="absolute flex w-[290px] items-center gap-3 rounded-xl bg-burgundy p-2.5 pr-3 text-cream shadow-[0_22px_50px_-14px_rgb(0_0_0/0.75)] ring-1 ring-cream/15 transition-[opacity,translate] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
         style={{
           top: -RISE,

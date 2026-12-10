@@ -15,7 +15,7 @@ import SizeChips from "@/components/ui/SizeChips";
 import SlashLabel from "@/components/ui/SlashLabel";
 import { getProduct } from "@/data/products";
 import Turntable, { type TurnData } from "@/components/product/Turntable";
-import { useBag } from "@/store/bag";
+import { addToBag } from "@/lib/flyToBag";
 
 type Tone = "burgundy" | "cream" | "nero";
 
@@ -30,7 +30,6 @@ const jogger = getProduct("authentic-jogger")!;
 const osseous = getProduct("osseous-tee")!;
 
 export default function Lab({ turns }: { turns: Record<string, TurnData> }) {
-  const add = useBag((s) => s.add);
   const [deg, setDeg] = useState<number | undefined>(undefined);
 
   return (
@@ -43,7 +42,7 @@ export default function Lab({ turns }: { turns: Record<string, TurnData> }) {
         </div>
       </section>
       {(["burgundy", "cream", "nero"] as Tone[]).map((t) => (
-        <Kit key={t} tone={t} onAdd={() => add({ slug: rugby.slug, colour: rugby.colours[0], size: "M" })} />
+        <Kit key={t} tone={t} onAdd={() => addToBag([{ slug: rugby.slug, colour: rugby.colours[0], size: "M" }], new DOMRect(innerWidth / 2, innerHeight / 2, 0, 0))} />
       ))}
       <section className="bg-nero px-6 py-20 text-cream md:px-10">
         <div className="mx-auto max-w-[1400px]">

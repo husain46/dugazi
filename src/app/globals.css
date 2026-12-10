@@ -102,9 +102,18 @@ html.lenis body {
   animation: bag-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 @keyframes bag-pop {
-  0% { scale: 0.4; }
-  100% { scale: 1; }
+  0% { scale: 0.4; translate: 0 5px; }
+  100% { scale: 1; translate: 0 0; }
 }
+
+/* Bag drawer undo toast (4 s) + checkout thread stitch + search results */
+.bag-toast { animation: rise-in 0.4s cubic-bezier(0.2, 0.9, 0.1, 1) both; }
+.bag-toast-timer { animation: toast-timer 4s linear both; }
+@keyframes toast-timer { from { scale: 1 1; } to { scale: 0 1; } }
+.checkout-stitch { animation: checkout-stitch 2.4s cubic-bezier(0.6, 0, 0.4, 1) infinite both; }
+@keyframes checkout-stitch { from { translate: -100% 0; } to { translate: 100% 0; } }
+.search-hit { animation: rise-in 0.5s cubic-bezier(0.2, 0.9, 0.1, 1) both; }
+@keyframes rise-in { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
 
 .sound-bar {
   animation: sound-bar 0.9s ease-in-out infinite alternate;
@@ -152,7 +161,7 @@ html:not(.intro-seen) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag-sway, .hotspot-pulse, .bag-pop, .sound-bar, .scroll-cue { animation: none; }
+  .tag-sway, .hotspot-pulse, .bag-pop, .sound-bar, .scroll-cue, .bag-toast, .checkout-stitch, .search-hit { animation: none; }
   .strike-path { stroke-dashoffset: 0; }
 }
 

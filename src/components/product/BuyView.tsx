@@ -6,9 +6,9 @@ import Grain from "@/components/Grain";
 import { lenis } from "@/components/SmoothScroll";
 import SizeChips from "@/components/ui/SizeChips";
 import { formatPrice } from "@/data/products";
-import { flyToBag } from "@/lib/flyToBag";
+import { addToBag } from "@/lib/flyToBag";
 import type { PieceRef, ProductView } from "@/lib/product";
-import { useBag } from "@/store/bag";
+import { usePanel } from "@/store/bag";
 import Hanger, { Silhouette } from "./Hanger";
 
 const SIZES = ["S", "M", "L", "XL", "XXL"];
@@ -35,9 +35,8 @@ export default function BuyView({ p }: { p: ProductView }) {
   const [sheet, setSheet] = useState(false);
   const [bar, setBar] = useState(false);
   const [nudge, setNudge] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
   const root = useRef<HTMLElement>(null);
-  const add = useBag((s) => s.add);
+  const overlay = usePanel((s) => s.panel !== null);
   const cw = p.colourways.find((c) => c.colour === colour)!;
   const shown = cw.img ? cw : (p.colourways.find((c) => c.img) ?? cw); // colour without a photo → show one that has
   const model = cw.model ?? p.colourways.find((c) => c.colour === p.colour)!.model;
@@ -52,25 +51,16 @@ export default function BuyView({ p }: { p: ProductView }) {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(t);
-  }, [toast]);
 
-  /** Adds pieces in the picked size; with no size, shakes the chips and says so. */
-  const buy = (items: Item[], from: Element | null, msg: string) => {
+  /** Adds pieces in the picked size (they fly to the bag, then the bag or checkout opens); with no size, shakes the chips. */
+  const buy = (items: Item[], from: Element | null, then: "bag" | "checkout" = "bag") => {
     if (!size) {
       setNudge((n) => n + 1);
       if (window.innerWidth < 768) setSheet(true);
       return false;
     }
-    const r = (from ?? root.current!).getBoundingClientRect();
-    items.forEach((it, i) => {
-      add({ slug: it.slug, colour: it.colour, size }, qty);
-      flyToBag(it.img ?? "/assets/logo/dz-logo.png", r, i * 0.12);
-    });
-    setToast(`${msg} · size ${size}${qty > 1 ? ` · ×${qty}` : ""}`);
+    setSheet(false);
+    void addToBag(items.map((it) => ({ slug: it.slug, colour: it.colour, size, qty, img: it.img })), from ?? root.current!, then);
     return true;
   };
   const asItem = (x: PieceRef): Item => ({ slug: x.slug, colour: x.colour, img: x.img, name: x.name });
@@ -142,7 +132,7 @@ export default function BuyView({ p }: { p: ProductView }) {
           type="button"
           data-add
           aria-disabled={!size}
-          onClick={(e) => buy([asItem(self)], e.currentTarget, "Added to bag")}
+          onClick={(e) => buy([asItem(self)], e.currentTarget)}
           className={`h-14 rounded-full font-sans text-[13px] font-semibold uppercase tracking-[0.16em] transition-[background-color,color,opacity] ${size ? "bg-cream text-burgundy hover:bg-cream-2" : "cursor-not-allowed bg-cream/25 text-cream/60"}`}
         >
           Add to bag · {formatPrice(p.price * qty)}
@@ -150,7 +140,7 @@ export default function BuyView({ p }: { p: ProductView }) {
         {look && (
           <button
             type="button"
-            onClick={(e) => buy(look.map(asItem), e.currentTarget, "Full look added")}
+            onClick={(e) => buy(look.map(asItem), e.currentTarget)}
             className="h-14 rounded-full font-sans text-[13px] font-semibold uppercase tracking-[0.16em] text-cream ring-1 ring-cream/50 transition-colors hover:bg-cream/10"
           >
             Add full look · {formatPrice((look[0].price + look[1].price) * qty)}
@@ -158,7 +148,7 @@ export default function BuyView({ p }: { p: ProductView }) {
         )}
         <button
           type="button"
-          onClick={(e) => buy([asItem(self)], e.currentTarget, "Added · checkout runs on DUGAZI's Shopify")}
+          onClick={(e) => buy([asItem(self)], e.currentTarget, "checkout")}
           className="h-12 rounded-full font-mono text-[11px] uppercase tracking-[0.22em] text-cream/80 underline decoration-cream/30 underline-offset-4 hover:text-cream"
         >
           Buy now
@@ -196,8 +186,8 @@ export default function BuyView({ p }: { p: ProductView }) {
             <div className="relative h-[96%]" style={{ aspectRatio: `${model.w} / ${model.h}` }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- full-body cut-out */}
               <img key={model.src} src={model.src} alt={`Model ${model.n} wearing the ${model.top.name} and ${model.bottom.name}`} className="pdp-fade size-full object-contain drop-shadow-[0_30px_40px_rgb(0_0_0/0.45)]" />
-              <Spot x={50} y={30} side="left" piece={model.top} on={(el) => buy([asItem(model.top)], el, "Added to bag")} />
-              <Spot x={52} y={62} side="right" piece={model.bottom} on={(el) => buy([asItem(model.bottom)], el, "Added to bag")} />
+              <Spot x={50} y={30} side="left" piece={model.top} on={(el) => buy([asItem(model.top)], el)} />
+              <Spot x={52} y={62} side="right" piece={model.bottom} on={(el) => buy([asItem(model.bottom)], el)} />
             </div>
           ) : (
             <div className="relative h-full w-[min(60%,420px)]">
@@ -205,7 +195,7 @@ export default function BuyView({ p }: { p: ProductView }) {
               <Hanger aspect={200 / 220} kind={p.kind} height={p.kind === "top" ? "min(40svh, 400px)" : "min(54svh, 520px)"} style={{ left: "50%", top: "8%" }}>
                 <Silhouette kind={p.kind} fill={cw.swatch} />
               </Hanger>
-              <Spot x={50} y={34} side="right" piece={self} on={(el) => buy([asItem(self)], el, "Added to bag")} />
+              <Spot x={50} y={34} side="right" piece={self} on={(el) => buy([asItem(self)], el)} />
               <p className="absolute inset-x-0 bottom-[6%] text-center font-mono text-[10px] uppercase tracking-[0.24em] text-cream/60">Studio shot coming soon</p>
             </div>
           )}
@@ -218,10 +208,10 @@ export default function BuyView({ p }: { p: ProductView }) {
       </div>
 
       {/* phones: sticky bar + bottom sheet */}
-      <div className={`fixed inset-x-0 bottom-0 z-[65] p-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] md:hidden ${bar && !sheet ? "translate-y-0" : "translate-y-[120%]"}`}>
+      <div className={`fixed inset-x-0 bottom-0 z-[65] p-3 pb-[max(12px,env(safe-area-inset-bottom))] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] md:hidden ${bar && !sheet && !overlay ? "translate-y-0" : "translate-y-[120%]"}`}>
         <button
           type="button"
-          onClick={(e) => (size ? buy([asItem(self)], e.currentTarget, "Added to bag") : setSheet(true))}
+          onClick={(e) => (size ? buy([asItem(self)], e.currentTarget) : setSheet(true))}
           className="flex h-14 w-full items-center justify-between rounded-full bg-cream px-6 font-sans text-[13px] font-semibold uppercase tracking-[0.14em] text-burgundy shadow-[0_18px_40px_-12px_rgb(0_0_0/0.6)]"
         >
           <span>{size ? `Add to bag · ${size}` : "Add to bag"}</span>
@@ -268,10 +258,6 @@ export default function BuyView({ p }: { p: ProductView }) {
         <p className="mt-4 text-[12px] text-cream/60">{p.fit === "oversized" ? "Oversized cut: take your usual size for the drop-shoulder look." : p.kind === "bottom" ? "Relaxed fit with an elastic waist." : "Regular fit: take your usual size."}</p>
       </Drawer>
 
-      {/* toast */}
-      <div aria-live="polite" className={`pointer-events-none fixed left-1/2 top-[96px] z-[75] -translate-x-1/2 transition-[opacity,translate] duration-500 ${toast ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0"}`}>
-        {toast && <p className="whitespace-nowrap rounded-full bg-cream px-5 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-burgundy shadow-[0_16px_40px_-10px_rgb(0_0_0/0.5)]">{toast}</p>}
-      </div>
       <Grain absolute opacity={0.06} />
     </section>
   );

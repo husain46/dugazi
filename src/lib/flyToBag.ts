@@ -1,5 +1,7 @@
 import { gsap } from "gsap";
 import { reducedMotion } from "@/lib/motion";
+import { play } from "@/lib/sound";
+import { useBag, usePanel } from "@/store/bag";
 
 /**
  * Flies a copy of `src` from `from` into the header bag ([data-bag]) on a curve, then bounces the bag.
@@ -47,4 +49,27 @@ export function flyToBag(src: string, from: DOMRect, delay = 0): Promise<void> {
       .to(img, { scale: 22 / size, rotation: 16, duration: 0.85, ease: "power2.in" }, 0)
       .to(img, { autoAlpha: 0, duration: 0.12 }, 0.75);
   });
+}
+
+/** `from` overrides where this piece takes off (default: the shared `from`). */
+export type FlyItem = { slug: string; colour: string; size: string; qty?: number; img?: string | null; from?: DOMRect };
+
+/**
+ * The one way to add from the page: swoosh, each piece flies to the bag, the count ticks up as it lands
+ * (bag sound once), then optionally opens the bag or checkout.
+ */
+export async function addToBag(items: FlyItem[], from: Element | DOMRect, then?: "bag" | "checkout") {
+  const r = from instanceof Element ? from.getBoundingClientRect() : from;
+  void play("swoosh");
+  let landed = false;
+  await Promise.all(
+    items.map((it, i) =>
+      flyToBag(it.img ?? "/assets/logo/dz-logo.png", it.from ?? r, i * 0.12).then(() => {
+        useBag.getState().add({ slug: it.slug, colour: it.colour, size: it.size }, it.qty ?? 1);
+        if (!landed) void play("bag");
+        landed = true;
+      }),
+    ),
+  );
+  if (then) usePanel.getState().open(then);
 }

@@ -9,9 +9,8 @@ import Grain from "@/components/Grain";
 import LineCard from "@/components/ui/LineCard";
 import Logo from "@/components/ui/Logo";
 import { cutoutPath, formatPrice, getProduct, looks, pieceKey as keyOf, type Piece, type Shot } from "@/data/products";
-import { flyToBag } from "@/lib/flyToBag";
+import { addToBag } from "@/lib/flyToBag";
 import { reducedMotion } from "@/lib/motion";
-import { useBag } from "@/store/bag";
 import Dice from "./Dice";
 
 gsap.registerPlugin(Flip);
@@ -219,17 +218,17 @@ export default function MakeOutfit({ pieces, shots }: { pieces: Piece[]; shots: 
 
   const addLook = () => {
     if (!topPiece || !bottomPiece) return;
-    const add = useBag.getState().add;
     const s = stage.current!;
     const fig = s.querySelector<HTMLElement>(`[data-shot="${shotId}"] [data-figure]`);
-    [topPiece, bottomPiece].forEach((p, i) => {
-      let r: DOMRect;
+    const fly = [topPiece, bottomPiece].map((p, i) => {
+      let from: DOMRect;
       if (fig) {
         const f = fig.getBoundingClientRect();
-        r = new DOMRect(f.left, f.top + f.height * (i ? 0.5 : 0.12), f.width, f.height * 0.38);
-      } else r = s.querySelector(`[data-piece="${keyOf(p)}"] img`)!.getBoundingClientRect();
-      void flyToBag(cutoutPath(p), r, i * 0.14).then(() => add({ slug: p.slug, colour: p.colour, size: "M" }));
+        from = new DOMRect(f.left, f.top + f.height * (i ? 0.5 : 0.12), f.width, f.height * 0.38);
+      } else from = s.querySelector(`[data-piece="${keyOf(p)}"] img`)!.getBoundingClientRect();
+      return { slug: p.slug, colour: p.colour, size: "M", img: cutoutPath(p), from };
     });
+    void addToBag(fly, s);
     setAdded((n) => n + 1);
     clearTimeout(addTimer.current);
     addTimer.current = window.setTimeout(() => setAdded(0), 2800);

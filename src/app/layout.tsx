@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Anton, Instrument_Serif, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import Bag from "@/components/bag/Bag";
 import Cursor from "@/components/Cursor";
 import Footer from "@/components/Footer";
 import Grain from "@/components/Grain";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         {children}
         <Footer />
+        <Bag />
         <PageTransition />
         <Cursor />
         <Grain />

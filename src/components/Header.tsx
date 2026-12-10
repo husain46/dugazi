@@ -8,7 +8,7 @@ import Logo from "@/components/ui/Logo";
 import { lenis } from "@/components/SmoothScroll";
 import { reducedMotion } from "@/lib/motion";
 import { play, useSound } from "@/lib/sound";
-import { useBag, useBagCount } from "@/store/bag";
+import { openSearch, useBagCount, usePanel } from "@/store/bag";
 
 const NAV = [
   { href: "/shop", label: "Shop" },
@@ -22,6 +22,8 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const count = useBagCount();
+  const panel = usePanel((s) => s.panel);
+  if (panel && open) setOpen(false); // bag / search open over the mobile menu → close the menu
   const light = onCream && !open;
 
   // glass pill after 40px; light variant while a data-theme="light" section sits under the header
@@ -53,16 +55,8 @@ export default function Header() {
     };
   }, [pathname]);
 
-  // sound: restore the saved choice; bag sound when the count goes up
-  useEffect(() => {
-    useSound.getState().hydrate();
-    let prev = useBag.getState().items.reduce((n, x) => n + x.qty, 0);
-    return useBag.subscribe((s) => {
-      const n = s.items.reduce((a, x) => a + x.qty, 0);
-      if (n > prev) play("bag");
-      prev = n;
-    });
-  }, []);
+  // sound: restore the saved choice (adds play their own sounds, see addToBag)
+  useEffect(() => useSound.getState().hydrate(), []);
 
   // close the menu on navigation
   const [lastPath, setLastPath] = useState(pathname);
@@ -107,13 +101,13 @@ export default function Header() {
 
           <div className="flex items-center gap-1">
             <SoundToggle />
-            <button type="button" aria-label="Search" className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-current/10 md:grid">
+            <button type="button" onClick={openSearch} aria-label="Search (press /)" aria-keyshortcuts="/" className="grid size-11 place-items-center rounded-full transition-colors hover:bg-current/10">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
                 <circle cx="10.5" cy="10.5" r="6.5" />
                 <path d="m15.5 15.5 5 5" />
               </svg>
             </button>
-            <button type="button" data-bag aria-label={`Bag, ${count} items`} className="relative grid size-11 place-items-center rounded-full transition-colors hover:bg-current/10">
+            <button type="button" data-bag onClick={() => usePanel.getState().open("bag")} aria-label={`Bag, ${count} items`} aria-haspopup="dialog" className="relative grid size-11 place-items-center rounded-full transition-colors hover:bg-current/10">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
                 <path d="M5 8h14l-1 12H6z" />
                 <path d="M9 8V6.5a3 3 0 0 1 6 0V8" strokeLinecap="round" />

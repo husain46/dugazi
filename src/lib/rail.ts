@@ -56,3 +56,11 @@ export async function shopItems(): Promise<RailItem[]> {
   const fits = fitData();
   return products.map((p) => p.colours.map((c) => item(p, c, fits)).find((i) => i.img) ?? item(p, p.colours[0], fits));
 }
+
+/** Every colourway of every product (bag drawer, checkout, search). */
+export async function catalogItems(): Promise<RailItem[]> {
+  "use cache";
+  cacheLife("max");
+  const fits = fitData();
+  return products.flatMap((p) => p.colours.map((c) => item(p, c, fits)));
+}

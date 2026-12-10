@@ -11,7 +11,7 @@
 - [x] 07 — Make your outfit
 - [x] 08 — Outfit composites + fixes, hanger rail + shop page
 - [x] 09 — Rail fix + product page
-- [ ] 10 — Bag
+- [x] 10 — Bag + search
 - [ ] 11 — Floating tee, drop film, seen on, DZ Circle, footer
 - [ ] 12 — About + Drop page
 - [ ] 13 — Swap in real assets
@@ -196,6 +196,15 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 | Osseous Tee (WebGL) | 60 | 50 | 60 | 60 |
 | Linen Club Polo (3D card) | 59 | 52 | 60 | 58 |
 
+## 10 — Bag + search (done, 2026-12-10)
+**Bag store** (`src/store/bag.ts`): one Zustand store, items `{slug, colour, size, qty}` (product data always from products.ts), persisted in localStorage `dz-bag` through a try/catch storage (Safari private mode etc. → in-memory bag). Saved items are re-checked on load (product, colour, size must exist). `skipHydration` + rehydrate after mount, so server and first client render agree. Actions: add, setQty (1–10), setSize (merges into an existing line), remove, restore (undo). Same file: `usePanel` (one overlay at a time: bag / checkout / search) + `openSearch()` (flushSync + focus in the same tap, so phones raise the keyboard).
+- **One add path**: `addToBag()` in `lib/flyToBag.ts` = swoosh → each piece flies on the curve → count ticks up as it lands (badge rolls + pops, bag bounces, bag sound once) → optionally opens the bag or checkout. Used by lineup cards + mobile look sheet (size M), outfit builder "Add full look" (size M), product page (Add to bag / Add full look / hotspot cards → drawer opens; Buy now → checkout), /lab. The rail + shop tags have no Add button (they open the product, where the size is picked). Removed the header's old count-watcher sound.
+- **Drawer** (`components/bag/BagDrawer.tsx`): right-side burgundy glass panel (440px, 14px blur) / full-height opaque sheet on phones (slides up, grab handle). Header YOUR BAG + piece count + close. Free shipping unlocked bar (fills on open). Rows: cut-out on a lit burgundy tile (or "Coming to the rail" mini card), name, colour · GSM, size chips, qty − / +, line price (+ "each" when qty > 1), remove → cream undo toast with a 4 s timer bar, the rest slide up (GSAP Flip). Complete the look = the other piece of the walk-up look an item belongs to (not already in the bag), one-tap Add in that item's size. DZ Circle 10% note. Subtotal ₹ ticker, CHECKOUT. Empty: "Your bag is empty." + Shop the rail + 3 products. Esc / click outside / close button; focus trapped and returned (`lib/useDialog.ts`); page scroll + Lenis locked. Closes on navigation.
+- **Checkout** (`Checkout.tsx`): full-screen nero/burgundy demo screen. "ALMOST YOURS." line reveal, "Checkout runs securely on DUGAZI's Shopify — payments and Shiprocket stay the same.", then Your bag → Shopify checkout → Shiprocket nodes light up in turn while a cream thread draws between them and a tan stitch runs along it. Order summary (items, size, qty, ₹, subtotal, shipping free, total ticker), "This is a demo… nothing is charged", Keep shopping / Back to bag. No payment form.
+- **Search** (`Search.tsx`): header search icon (now on phones too) or "/" opens a full-screen burgundy overlay. Huge Anton input, chips Tees / Polos / Joggers / Oversized / 240 GSM / Record 03 (toggle), live results matching name, category (+ plural), top/bottom, fit, colour, GSM, drop; one card per product, showing the colourway that matched, photos first. No query = "On the rail now" (6 with photos). ↑ ↓ move, Enter clicks the real link (page transition/morph runs), Esc closes. No results: "Nothing on the rail for '…'." + 3 suggestions. No-photo products = "Coming to the rail" card. Active ring only on fine pointers.
+- Overlays: `z-[58]` (above header, under the film grain + flying images). Opening/closing is transform/opacity (CSS transitions), hidden overlays are `visibility:hidden` + `inert`, contents + images mount on first open (lazy `next/image`). Reduced motion: instant open/close, no flight (adds land at once), no stitch/toast/hit animations.
+- Checked (prod + dev, headless Chrome) at 1440 and 390 + reduced motion: focus trap (20 Tabs stay inside), Esc, click outside, real add from /product/crest-polo (flight → drawer, count 1), size/qty/remove/undo persisted, checkout, "/" + mobile tap focus the input, 8 queries, Enter → /product/linen-club-polo. No console errors. Screens `_refs/screens/p10/` (`{1440,390}-bag-empty`, `-bag-2-items`, `-bag-undo`, `-bag-after-add`, `-fly-mid`, `-checkout`, `-search-open`, `-search-results`, `-search-empty`, `rm-bag`). Script `_refs/audit-tools/p10.mjs`.
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -207,14 +216,13 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 - Logo: `Logo.tsx` is traced from a 156px avatar crop. Close, but swap in the official vector (SVG/AI) when the client sends it.
 - No founder photo found. Keep the silhouette placeholder.
 - Cream sections must carry `data-theme="light"` so the header + cursor flip.
-- Search icon is a placeholder (no search yet). Bag icon has no drawer yet (prompt 10).
 - `cacheComponents` is on: route segment configs like `dynamicParams` are not allowed; use `generateStaticParams` + Suspense instead.
 - `drop` values in products.ts (approved): walk-up pieces = `RECORD 03`, the rest = `SS '26`. Change if the client says otherwise.
 - Walk-up looks: see prompt 05 (replaced the prompt-02 set).
 - New walk-up clips: 16:9, model centred, then `npm run frames`. A clip that overshoots like model 1 gets `until` + `settle` in `CLIPS` (frames.mjs). If `lineup.jpg` changes, re-run `python scripts/prep.py` (matte + gaps → `LINEUP.gaps` in `walkup/scene.ts`; model centres/hotspot heights are in `LINEUP` too).
 - Osseous 3D turn is built from two photos: front/back look great, but the side view is approximated (no photo shows it). A real turn clip would be better; drop `turntable/osseous-tee.mp4` and add it to `prep.py`.
 - `/lab` turntable at 1440 in headless Chrome renders in software (slow); real GPUs are fine. The loop checks its own rect each frame instead of an IntersectionObserver (which stalled there).
-- Hover cards' Add uses size M until prompt 09/10 adds size chips. Osseous card photo is the lifestyle shot.
+- Lineup hover cards + outfit builder add in size M (no size picker there); the size can be changed in the bag. Osseous card photo is the lifestyle shot.
 - `products/heavy-jogger.jpg` is a cut-out of the grey joggers from `walkup/model-5-end.jpg` on a matching brown backdrop (`_refs/audit-tools/jogger.py`). Replace it with a real studio shot.
 - Low-end rule (`liteScript` in `lib/motion.ts`): phones go lite at ≤4 cores, ≤4 GB or Save-Data. Desktops (fine pointer) only go lite at <4 threads or ≤2 GB, because a 4-thread laptop holds 60 fps with the full scene.
 - Walk-up, warm 1920 test (only the walk-up, frames given 6 s to load): this build is a little behind the old one (~46–58 fps vs ~54–60). The old build decoded all 360 frames up front. This one loads the next look while you scroll, to keep first load and memory low. Tested and ruled out: ImageBitmap vs `<img>`, studio fills, and eviction (budget 400 changed nothing). Revisit in prompt 14 (e.g. start the next look earlier on desktop).
@@ -237,8 +245,10 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 - Product 3D card turn (Linen, Crest, joggers) is a flat card: the back face is the studio back shot on a hanger, not the model's back. Real turntable clips (`turntable/<slug>.mp4` + `prep.py` + `turnbox`) or front/back model stills (like Osseous) replace it.
 - No-photo products show a flat silhouette placeholder in the real colour (Cinnamon, Moon White, Off White, Black, Navy…). Swatch colours are approximations by name (`SWATCH` in `lib/product.ts`); check them against the real fabric.
 - Size guide numbers are **sample measurements** (labelled as such). Replace with DUGAZI's chart.
-- Buy now adds to the bag and says checkout runs on Shopify; the drawer/checkout screen is prompt 10.
 - The view-transition morph needs Chrome/Edge/Safari 18+; Firefox gets the GSAP panel fallback. A very slow first load (>2.4 s) skips the morph and just navigates.
+
+- Bag: the DZ Circle note is text only; prompt 11 builds the signup (link it from the drawer then). Checkout is a demo screen; the real site hands the bag to Shopify (Storefront API cart → checkoutUrl).
+- Bag/search thumbnails are the back-view cut-outs (same as the rail).
 
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
