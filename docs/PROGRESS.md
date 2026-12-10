@@ -249,6 +249,7 @@ Before the fixes, the melt start froze the page for 1.6 s (shader compile) and t
 
 - Bag: the DZ Circle note is text only; prompt 11 builds the signup (link it from the drawer then). Checkout is a demo screen; the real site hands the bag to Shopify (Storefront API cart → checkoutUrl).
 - Bag/search thumbnails are the back-view cut-outs (same as the rail).
+- Prompt 10 push to origin failed twice (Git Credential Manager asked for an interactive sign-in). Commits are local: run `git push origin main`.
 
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
