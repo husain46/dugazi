@@ -1,13 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { Flip } from "gsap/Flip";
 import Grain from "@/components/Grain";
 import { lenis } from "@/components/SmoothScroll";
-import Piece from "@/components/rail/Piece";
+import RailRow from "@/components/rail/RailRow";
 import { useRail } from "@/components/rail/useRail";
-import { formatPrice } from "@/data/products";
 import type { RailItem } from "@/lib/rail";
 import { reducedMotion } from "@/lib/motion";
 
@@ -182,34 +181,7 @@ export default function Shop({ items }: { items: RailItem[] }) {
           </div>
         )}
         {rails.map((rail, r) => (
-          <div
-            key={r}
-            className="relative mb-[clamp(16px,3vw,40px)]"
-            style={{ "--S": per <= 2 ? "clamp(300px, 86vw, 380px)" : "clamp(460px, 34vw, 600px)", "--per": per } as CSSProperties}
-          >
-            {/* floating steel tube on two wires */}
-            <div aria-hidden className="absolute inset-x-[2%] top-[calc(var(--hook-y,44px)-3px)] z-10">
-              <span className="absolute -top-[38px] left-[3%] h-[38px] w-px bg-gradient-to-b from-transparent to-[#b9bec4]/60" />
-              <span className="absolute -top-[38px] right-[3%] h-[38px] w-px bg-gradient-to-b from-transparent to-[#b9bec4]/60" />
-              <div className="rail-tube" />
-            </div>
-            <div
-              className="relative flex justify-center [--bottom-h:calc(var(--S)*0.6)] [--floor-y:calc(var(--S)*0.88)] [--hook-y:44px] [--pool-w:1.25] [--top-h:calc(var(--S)*0.43)]"
-              style={{ height: "var(--S)" }}
-            >
-              {rail.map((it) => (
-                <div key={it.id} data-flip-id={it.id} data-piece-wrap className="relative w-[calc(100%/var(--per))] min-w-0">
-                  <Piece item={it} onHot={onHot} className="[--col:100%]" />
-                  <p className="pointer-events-none absolute inset-x-0 top-[calc(var(--floor-y)+4px)] text-center">
-                    <span className="block truncate px-1 text-[11px] font-semibold uppercase tracking-[0.1em] md:text-[12px]">{it.name}</span>
-                    <span className="mt-0.5 block font-mono text-[10px] text-cream/60 md:text-[11px]">
-                      {formatPrice(it.price)} · {it.gsm} GSM
-                    </span>
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <RailRow key={r} items={rail} per={per} onHot={onHot} />
         ))}
       </div>
 

@@ -13,7 +13,7 @@
 - [x] 09 — Rail fix + product page
 - [x] 10 — Bag + search
 - [x] 11 — Floating tee, drop film, seen on, DZ Circle, footer
-- [ ] 12 — About + Drop page
+- [x] 12 — Drop film polish + About + Drop page
 - [ ] 13 — Swap in real assets
 - [ ] 14 — Mobile, speed, polish
 - [ ] 15 — Deploy + final QA
@@ -216,6 +216,33 @@ Homepage after the rail: FLOATING TEE → DROP FILM → SEEN ON → DZ CIRCLE, t
 - Checked (dev + prod, headless Chrome, GPU) at 1440, 1920, 390 (+ lite phone, + reduced motion): no console errors or warnings on /, /shop, /product/heritage-rugby-polo#size-guide. Screens `_refs/screens/p11/` (`{1440,1920,390}-tee`, `-film-1-fibres` … `-film-5-title`, `-seen-on`, `-circle-error`, `-circle-done`, `-footer-forming`, `-footer-chrome`; `390-lite-*`; `1440-rm-footer`). Scripts `_refs/audit-tools/p11*.mjs`.
 - **FPS (prod, rAF over each interaction)**: 1440 / 1920 / 390 → floating tee 58 / 58.5 / 58.5, drop film 60 / 60 / 60, seen on 59 / 60 / 60, DZ Circle 60 / 60 / 60, footer chrome 60 / 60 / 60. 390 at 4× CPU: tee 45, film 50, seen on 58, circle 60, footer 60 (real ≤4-core phones get the stills).
 
+## 12 — Drop film polish, /about, /drop (done, 2026-12-10)
+**Part 0 — drop film (`home/film/film.ts`, `DropFilm.tsx`).** Regraded to the brand: nero #141211 shadows, deep wine #4B0A14 → burgundy #800020 light, cream #FFF3D6 fibres + thread. Orange only in the workshop beat (hit sparks + hot tip); once stitching starts the tip glow and the stream turn cream ("glints"). New beats (20.5 s): 01 Cotton 0–4 · 02 Thread 4–8.2 · 03 Workshop 8.2–10.9 · 04 Stitch 10.9–15.4 · 05 Record 03.
+- Cotton: a burgundy light beam from top-left (`beamAt`, shared by wall + fibres), depth of field with focus deep in the room (far fibres small + sharp, near ones big soft discs), "It starts with cotton." dead centre. Thread: coil centred, a light streak runs along it + a thin anamorphic flare crosses it, "Spun soft." Workshop: dark neutral brushed steel, orange sparks; the camera leans toward the hit (it was bottom-left of the mark), "Made like my father made things." Stitch: the DZ mark is bigger (~70% of the window height) and dead centre, a burgundy key light on the steel. Title: burgundy floods the wall (stitches stay), giant RECORD 03 + one light sweep across the letters (`.film-sweep`), DROPPING SOON, DATE TBC.
+- Lines: Instrument Serif italic, blur → sharp with a small rise (`.film-line[data-on]`), driven by the film clock (exact on pause/replay). Scene labels bottom-left (01 — Cotton … 05 — Record 03) + the progress line.
+- **Header overlap fixed**: any `[data-hide-header]` section (the film) slides the header up while it is under the header and you scroll down; any scroll up brings it back (`Header.tsx`). Top letterbox is ≥104px on desktop so its labels sit below the header zone; on phones the timecode moves into the bottom bar and the top labels are hidden.
+- Date: `src/data/drop.ts` (`DROP.date = null` → "DATE TBC" in the film + /drop). `dropDate()` formats in Mumbai time.
+- `?film-debug` in the URL exposes `window.__film` in production too (pin frames for screenshots; dev always has it).
+
+**Part A — /about** (`components/about/`). Order: founder → workshop → steel becomes thread → Gandaberunda → timeline → values → closing.
+- `Founder`: deep burgundy, glowing cream sun-halo, a featureless head-and-shoulders silhouette (wine→nero, faint cream rim). `public/assets/about/umang.jpg` replaces it automatically (rebuild). No face is generated or faked. UMANG in mixed gig-poster letters (Anton / Serif italic / Inter Tight black in a cream box / Anton outline / Serif), "Founder, DUGAZI". Intro: halo, figure, letters drop in rotated; scroll parallax at three speeds (promoted layers).
+- `Workshop`: brushed-steel wall, warm lamp, riveted steel plate, outlined WORKSHOP word, 2D-canvas sparks (batched into 6 heat buckets, ticks only on screen; reduced motion/lite: still embers). "It started in my father's workshop." + "Honestly made things are worth owning."
+- `SteelThread` (sticky, scrubbed): the DZ mark in brushed stainless (banded gradient, bevel, highlight, a glint sweep), then each stroke turns into cream thread from its start at an even speed (a hot point marks the change), a loose end unravels out of the bar, the room turns burgundy. "Steel from the workshop." → "Thread from the studio." Attributes are only written when they change.
+- `Gandaberunda` (sticky, scrubbed): our own stylised twin-headed bird (`bird.ts`: the left half is authored, the right half is the same curve mirrored and reversed, so it is ONE continuous closed line), drawn over a faint tan stitch guide with a needle point leading; eyes last, then "A bird that never forgets where it came from."
+- `Timeline`: desktop = sticky horizontal scroll (section height = the sideways distance) with a cream thread drawing under the cards; phones/reduced motion = native swipe row with snap. 2005 The vision · 2025 DUGAZI is born in Mumbai · Drop 01 · Record 02 · SS '26 · Record 03 — coming soon (→ /drop). No invented dates.
+- `Values`: cream, light header, 5 tilting glass cards (Why DZ's `Card` + icons, now exported) + a new hourglass icon for No fast fashion. Closing: "India's answer to a *polyester* world." + Shop the rail / See Record 03.
+
+**Part B — /drop** (`components/drop/`): `DropHero` (stitched DZ behind, RECORD 03 + light sweep, DROPPING SOON, countdown DAYS/HRS/MIN/SEC showing `--` + DATE TBC until `DROP.date` is set; live once set), `DropLineup` (the real `lineup.jpg` + the walk-up's `Lineup` hover cards / touch sheet; the other columns dim, the hovered one gets a soft light; phones show the photo at 130% width), the drop film (same component), `DropRail` "In this drop" (every RECORD 03 product on steel rails; 7 real cut-outs, Robotic Angel Tee + DZ Leisure Pants hang as "Coming to the rail"), DZ Circle ("Get the drop first").
+- Refactors: `rail/RailRow.tsx` (the tube + pieces row, now used by /shop and /drop), `DzCircle` takes `title`/`sub`, `FIGS` moved to `walkup/figure.ts`.
+
+Checked (production build, headless Chrome, GPU) at 1440 and 390 (+ reduced motion at 1440): no console errors on /, /about, /drop, /shop, /product/heritage-rugby-polo. Build + lint: 0 errors, 0 warnings. Screens `_refs/screens/p12/` (`{1440,390}-film-1-cotton … -film-5-title`, `-film-header-back`, `-about-1-founder`, `-about-2-workshop`, `-about-3-steel-{5,50,97}`, `-about-4-bird-{45,97}`, `-about-5-timeline-*`, `-about-6-values`, `-about-7-closing`, `-drop-1-hero`, `-drop-2-lineup`, `-drop-3-lineup-hover`, `-drop-4/5-products`, `-drop-6-circle`, `1440-rm-*`, `*-shop-check`). Scripts `_refs/audit-tools/p12-*.mjs`.
+
+**FPS** (production, rAF; the machine sat at 100% CPU from other apps during the runs, so these are floors):
+| | 1440 | 390 | 390 CPU ×4 |
+|---|---|---|---|
+| Drop film, whole playback | 57.9 (cotton 53 at replay start, rest 57–60) | 60 | 47.6 |
+| /about scroll, warm | 60 per section (values card entrance 50) | 57.7 | 50.4 |
+
 ## Assets sort (done, 2026-12-09)
 - `_refs/` git-ignored. 3 WhatsApp zips unzipped to `_refs/unzipped/` (71 images + 5 videos, no exact dupes). References sorted into `_refs/sorted/<category>/` (11 categories + `dugazi-current` for site/IG screenshots). Deleted root `lc-d.png`, `lc-m.png`.
 - Real product photos (rust/brown studio, 533×666, back views): heritage-rugby-polo, linen-club-polo (Sea Green), linen-club-polo-2 (Fawn), crest-polo, authentic-jogger, revolutionary-jogger. osseous-tee = lifestyle shot (1280×1600).
@@ -263,17 +290,24 @@ Homepage after the rail: FLOATING TEE → DROP FILM → SEEN ON → DZ CIRCLE, t
 
 - **Reel-1: get the creator's permission (and their handle for the credit) before it goes live.** The card shows `@creator` until then. The clip has the creator's handle burned in (IG watermark) and opens on what look like leather shoes, hence the 3.2–9.5 s loop.
 - Footer Shipping / Exchange go to `dugazi.com/policies/shipping-policy` and `/policies/refund-policy` (standard Shopify paths, not verified live). Confirm with the client or point them at the real pages.
-- RECORD 03 date is "DATE TBC" in the film. Drop it into `DropFilm.tsx` (title card) when known.
+- RECORD 03 date: set `DROP.date` in `src/data/drop.ts` (film title card + /drop countdown read it). Until then both say DATE TBC.
 - Drop film sparks: camera-facing streak quads (instanced) never showed on ANGLE/D3D11 and a debug variant failed to compile; stopped after 2 tries and switched to point sprites that draw the streak (looks the same, simpler shader).
 - Floating tee uses the one studio photo (the back), so it turns ±55° instead of a full 360°. A front photo would allow a full turn.
 - 390 at 4× CPU: tee ~45 fps, film ~50 fps. Revisit in prompt 14 if needed (e.g. fewer tee segments, lower film DPR on phones).
 - Headless test machine has 4 threads = a lite phone under `liteScript`; the p11 scripts fake 8 threads to test the full scenes on 390 (`LITE=1` for the real lite path).
 - `scripts/glyphs.py` reads Anton from the `.next` font cache by family name. When the licensed display font replaces Anton, point it at the new font and re-run it (and keep the extrusion/bevel values in `chrome.ts`).
 
+- About: the founder is a featureless silhouette until `public/assets/about/umang.jpg` exists (auto swap on rebuild; a tall portrait with room around the head fits the halo best). Never generate his face.
+- About timeline copy to confirm with the client: "Record 02 — Born on the court" (from the IG bio next to RECORD 02), "Drop 01 — Where the rail began", "SS '26 — Light tees for the heat" (SS '26 pieces are the 180–220 GSM tees). 2005 = "The vision" (from the brief); no other dates.
+- /about Founder corner: "Mumbai · Est. 2025" and "Grew up in his father's metal workshop." come from the brief.
+- The existing `next dev` on :3000 (started in an earlier session) has stale HMR state and does not mount the drop film; restart `npm run dev`. Prompt 12 was checked on a fresh production build.
+- Values card entrance on /about drops to ~50 fps for its 1 s stagger (glass blur during the move), same as Why DZ.
+
 ## Assets still needed
 See `docs/ASSETS.md` → "Still missing". Placeholders are used until prompt 13.
 - Creator permission + handle for `film/reel-1.mp4`; more reels `film/reel-2..n.mp4` for Seen on.
-- RECORD 03 drop date.
+- RECORD 03 drop date (→ `src/data/drop.ts`).
+- Umang's portrait `public/assets/about/umang.jpg` (real photo only).
 - Gandaberunda tee: a front studio shot (full 360° turn) and a higher-res back shot (the 533×666 source is upscaled 2×); name + price if it becomes a product.
 - Optional: a real ambient track for the drop film (`sfx/film-hum.mp3`); a generated hum plays until then.
 - `public/assets/sfx/swoosh.mp3`, `tick.mp3`, `bag.mp3` — generated tones play until these land.

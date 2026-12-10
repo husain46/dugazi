@@ -19,6 +19,7 @@ const NAV = [
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [onCream, setOnCream] = useState(false);
+  const [away, setAway] = useState(false); // slid up: a [data-hide-header] section (the drop film) is under it
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const count = useBagCount();
@@ -26,21 +27,34 @@ export default function Header() {
   if (panel && open) setOpen(false); // bag / search open over the mobile menu → close the menu
   const light = onCream && !open;
 
-  // glass pill after 40px; light variant while a data-theme="light" section sits under the header
+  // glass pill after 40px; light variant while a data-theme="light" section sits under the header;
+  // slides away while a [data-hide-header] section fills its zone and you scroll down, back on any scroll up
   useEffect(() => {
     let raf = 0;
     let lights: Element[] = [];
-    const find = () => (lights = [...document.querySelectorAll("[data-theme='light']")]); // once per page, not per frame
+    let hiders: Element[] = [];
+    let lastY = window.scrollY;
+    let down = false;
+    const find = () => {
+      // once per page, not per frame
+      lights = [...document.querySelectorAll("[data-theme='light']")];
+      hiders = [...document.querySelectorAll("[data-hide-header]")];
+    };
+    const under = (els: Element[], y: number) =>
+      els.some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top <= y && r.bottom >= y;
+      });
     const check = () => {
       raf = 0;
-      setScrolled(window.scrollY > 40);
-      const y = 36;
-      setOnCream(
-        lights.some((el) => {
-          const r = el.getBoundingClientRect();
-          return r.top <= y && r.bottom >= y;
-        }),
-      );
+      const sy = window.scrollY;
+      if (Math.abs(sy - lastY) > 4) {
+        down = sy > lastY;
+        lastY = sy;
+      }
+      setScrolled(sy > 40);
+      setOnCream(under(lights, 36));
+      setAway(down && under(hiders, 84));
     };
     const schedule = () => (raf ||= requestAnimationFrame(check));
     const resize = () => (find(), schedule());
@@ -67,7 +81,11 @@ export default function Header() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-5 md:pt-4">
+      <header
+        className={`fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none md:px-5 md:pt-4 ${
+          away && !open && !panel ? "-translate-y-[130%]" : ""
+        }`}
+      >
         <div
           className={`mx-auto flex h-14 max-w-[1400px] items-center justify-between rounded-[18px] border px-4 transition-[background-color,border-color,color] duration-500 md:h-16 md:px-6 ${
             light ? "text-wine" : "text-cream"

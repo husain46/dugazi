@@ -1,13 +1,16 @@
 // Scene 11 renderer (lazy-loaded with three): the RECORD 03 drop film, built in code.
 // One continuous shot, everything a pure function of the film clock (pause, replay and stills are exact):
-//   cotton fibres drift in warm light → gather into a spinning cream thread → the thread dives at a steel wall and
-//   its hot tip throws sparks → the tip stitches the DZ mark into the steel → camera pulls back for the title card.
+//   01 cotton fibres drift through a burgundy light beam (depth of field) → 02 they gather into a cream thread that
+//   spins in the centre with a light streak → 03 the thread dives at a dark steel wall, its hot tip throws orange sparks
+//   (the only orange in the film) → 04 the tip stitches the DZ mark big in the centre → 05 the steel floods burgundy,
+//   the camera pulls back for the title card.
+// Grade: nero #141211 shadows, deep wine #4B0A14 → burgundy #800020 light, cream #FFF3D6 fibres + thread.
 import * as THREE from "three";
 import type { Live } from "@/lib/gl";
 import { DZ_PATHS } from "@/components/ui/Logo";
 
-/** Beat times in seconds. DropFilm.tsx mirrors the ones it needs (captions, title, end). */
-export const T = { gather: 3.2, coil: 5.4, dive: 7.2, hit: 8.5, stitch: 9.9, stitched: 13.6, title: 14.2, end: 18.5 };
+/** Beat times in seconds. DropFilm.tsx mirrors the ones it needs (captions, lines, title, end). */
+export const T = { gather: 4, coil: 6.2, dive: 8.2, hit: 9.5, stitch: 10.9, stitched: 14.8, title: 15.4, end: 20.5 };
 /**
  * The film clock (seconds). It only advances inside frame(), i.e. while the scene is really on screen: the film never
  * runs ahead behind a loading or frozen canvas. `onTick` runs after each advance; `dirty` forces a redraw.
@@ -18,8 +21,10 @@ const DZ_SCALE = 0.046; // logo units → world
 const DZ_N = 1024; // samples along the mark
 const TAIL = 7; // thread length off the wall, world units
 const TAIL_DIR = new THREE.Vector3(0.55, 0.62, 1).normalize();
+const DZ_START = { x: (24 - 50.65) * DZ_SCALE, y: -(78 - 51.3) * DZ_SCALE }; // where the tip hits the steel
+const f3 = (v: number[]) => `vec3(${v.map((x) => x.toFixed(4)).join(", ")})`;
 
-// ---------- shared GLSL: timing + the mark lookup ----------
+// ---------- shared GLSL: timing, palette, the mark lookup ----------
 const COMMON = /* glsl */ `
 uniform float uTime;
 uniform sampler2D uDZ;   // x, y, visible (1 = on the wall, 0 = a jump behind it)
@@ -27,6 +32,8 @@ uniform float uDZLen;    // total arc length (world units)
 const float T_GATHER = ${T.gather.toFixed(2)}, T_COIL = ${T.coil.toFixed(2)}, T_DIVE = ${T.dive.toFixed(2)};
 const float T_HIT = ${T.hit.toFixed(2)}, T_STITCH = ${T.stitch.toFixed(2)}, T_STITCHED = ${T.stitched.toFixed(2)}, T_TITLE = ${T.title.toFixed(2)};
 const vec3 TAIL_DIR = vec3(${TAIL_DIR.x.toFixed(4)}, ${TAIL_DIR.y.toFixed(4)}, ${TAIL_DIR.z.toFixed(4)});
+const vec3 NERO = ${f3([0.078, 0.071, 0.067])}, WINE = ${f3([0.294, 0.039, 0.078])}, BURG = ${f3([0.502, 0.0, 0.125])};
+const vec3 CREAM = ${f3([1, 0.953, 0.839])};
 float ease(float x) { x = clamp(x, 0., 1.); return x < .5 ? 4. * x * x * x : 1. - pow(-2. * x + 2., 3.) / 2.; }
 float easeOut(float x) { x = clamp(x, 0., 1.); return 1. - pow(1. - x, 3.); }
 // stitched length at time t (eased so the needle starts and lands softly)
@@ -39,13 +46,21 @@ vec3 dz(float s) {
   return mix(a, b, f - i);
 }
 vec3 tipAt(float t) { return vec3(dz(drawn(t)).xy, .02); }
-// the spinning coil (the thread being spun from the fibres)
+// the spinning coil (the thread being spun from the fibres), dead centre
 vec3 coil(float u, float t) {
-  float r = mix(.9, .32, easeOut((t - T_GATHER) / 4.)) * (1. - .35 * u);
+  float r = mix(.9, .3, easeOut((t - T_GATHER) / 4.)) * (1. - .3 * u);
   float a = u * 6.283 * 4.5 - t * 2.4;
-  return vec3(cos(a) * r, mix(1.45, -1.45, u) + sin(t * .7) * .05, sin(a) * r + .6);
+  return vec3(cos(a) * r, mix(1.18, -1.18, u) + sin(t * .7) * .05, sin(a) * r + .6);
 }
 float hash(float n) { return fract(sin(n) * 43758.5453); }
+// the light beam through the room (scene 1-2): a soft shaft from top-left, falling off toward the floor
+float beamAt(vec2 p) {
+  vec2 dir = normalize(vec2(.42, -1.));
+  vec2 o = vec2(-1.5, 3.2);
+  float along = dot(p - o, dir), across = dot(p - o, vec2(-dir.y, dir.x));
+  float w = .55 + along * .16;
+  return exp(-across * across / (w * w)) * smoothstep(-1., 1.5, along) * exp(-along * .09);
+}
 `;
 
 // ---------- the thread: a tube whose centreline is computed in the shader ----------
@@ -109,9 +124,12 @@ void main() {
 }`;
 
 const THREAD_FRAG = /* glsl */ `
+uniform float uTime;
+const float T_GATHER = ${T.gather.toFixed(2)}, T_DIVE = ${T.dive.toFixed(2)}, T_STITCH = ${T.stitch.toFixed(2)}, T_TITLE = ${T.title.toFixed(2)};
 varying float vU, vA, vWall, vVis, vHeat;
 varying vec3 vN, vPos;
 void main() {
+  float t = uTime;
   if (vWall >= 0.) {
     if (vVis < .5) discard;                       // jumping behind the steel between strokes
     if (fract(vWall / .15) > .66) discard;        // running stitch: in, out, in
@@ -120,14 +138,24 @@ void main() {
   vec3 L = normalize(vec3(-.4, .7, .6));
   float diff = .45 + .62 * (dot(n, L) * .5 + .5);   // wrapped: cotton never goes black
   float ply = .82 + .18 * sin(vA * 3. + vU * 2400.);  // three plies twisting along the thread
-  vec3 cream = vec3(1., .953, .84) * ply * diff + pow(max(dot(reflect(-L, n), v), 0.), 18.) * .18
-             + vec3(1., .78, .55) * pow(1. - max(dot(n, v), 0.), 3.) * .25;
-  vec3 hot = mix(vec3(1., .38, .08), vec3(1., .92, .7), vHeat * vHeat);
-  vec3 col = mix(cream, hot * 2.2, clamp(vHeat * 1.2, 0., 1.));
+  // rim light takes the room's colour: burgundy in the beam, cool steel on the wall, burgundy again for the title
+  float steel = smoothstep(T_DIVE, T_DIVE + 1., t) * (1. - smoothstep(T_TITLE - .6, T_TITLE + .8, t));
+  vec3 rimC = mix(vec3(.95, .38, .45), vec3(.75, .78, .85), steel);
+  vec3 col = vec3(1., .953, .84) * ply * diff + pow(max(dot(reflect(-L, n), v), 0.), 18.) * .2
+           + rimC * pow(1. - max(dot(n, v), 0.), 3.) * .3;
+  // scene 2: a streak of light runs along the spinning thread
+  float spin = smoothstep(T_GATHER + 1.2, T_GATHER + 2.2, t) * (1. - smoothstep(T_DIVE - .4, T_DIVE + .3, t));
+  float g = fract((t - T_GATHER) * .42);
+  col += vec3(1., .97, .9) * exp(-pow((vU - g) * 18., 2.)) * spin * 1.1;
+  // heat: orange in the workshop beat (the only orange in the film), a cream glow once the stitching starts
+  vec3 orange = mix(vec3(1., .38, .08), vec3(1., .92, .7), vHeat * vHeat) * 2.2;
+  vec3 glow = vec3(1., .985, .93) * 1.6;
+  vec3 hot = mix(orange, glow, smoothstep(T_STITCH - .2, T_STITCH + .9, t));
+  col = mix(col, hot, clamp(vHeat * 1.2, 0., 1.));
   gl_FragColor = vec4(col, 1.);
 }`;
 
-// ---------- cotton fibres: soft curled wisps, depth-blurred ----------
+// ---------- cotton fibres: soft curled wisps. Depth of field: near = big + blurred, far = small + sharp ----------
 const FIBRE_VERT = /* glsl */ `
 ${COMMON}
 attribute vec4 aSeed;   // x,y,z: home, w: random
@@ -137,19 +165,19 @@ void main() {
   float t = uTime, r = aSeed.w;
   vec3 home = aSeed.xyz;
   // drift: slow fall + lazy curls, like cotton fluff in a sunbeam
-  vec3 p = home + vec3(sin(t * (.18 + r * .2) + r * 40.) * .45 + t * .06, -t * (.05 + r * .05) + sin(t * .3 + r * 20.) * .25, cos(t * .22 + r * 13.) * .3);
+  vec3 p = home + vec3(sin(t * (.14 + r * .16) + r * 40.) * .45 + t * .05, -t * (.04 + r * .04) + sin(t * .25 + r * 20.) * .25, cos(t * .2 + r * 13.) * .3);
   // gather onto the coil, staggered
-  float k = ease((t - T_GATHER - r * 1.4) / 1.6);
+  float k = ease((t - T_GATHER - r * 1.4) / 1.8);
   p = mix(p, coil(fract(r * 7.13), t), k);
-  vAlpha = (1. - smoothstep(.7, 1., k)) * smoothstep(0., .8, t) * (1. - smoothstep(T_DIVE, T_HIT, t));
+  vAlpha = (1. - smoothstep(.7, 1., k)) * smoothstep(0., 1.2, t) * (1. - smoothstep(T_DIVE, T_HIT, t));
   vec4 mv = modelViewMatrix * vec4(p, 1.);
-  vBlur = clamp(abs(-mv.z - uFocus) / 4., 0., 1.);
+  // focus sits deep in the room: the far fibres are crisp, the ones drifting past the lens melt into soft discs
+  vBlur = clamp((uFocus - (-mv.z)) / 3.2, 0., 1.) + clamp((-mv.z - uFocus) / 6., 0., .35);
+  vBlur = clamp(vBlur * (1. - k), 0., 1.);
   vRot = r * 6.283 + t * (.2 + r * .3);
   vBend = (hash(r * 91.) - .5) * .9;
-  // in the beam: a warm shaft from top-left
-  vec2 bp = p.xy - vec2(-1.2, 0.);
-  vLight = .22 + 1.05 * exp(-pow(dot(bp, normalize(vec2(.8, .6))), 2.) * .5);
-  gl_PointSize = min(uScale * (.14 + .24 * hash(r * 17.)) * (1. + vBlur * .8) / -mv.z, 140.);
+  vLight = .16 + 1.25 * beamAt(p.xy);
+  gl_PointSize = min(uScale * (.14 + .24 * hash(r * 17.)) * (1. + vBlur * 1.6) / -mv.z, 220.);
   gl_Position = projectionMatrix * mv;
 }`;
 
@@ -160,12 +188,12 @@ void main() {
   float c = cos(vRot), s = sin(vRot);
   q = mat2(c, -s, s, c) * q;
   float d = abs(q.y - vBend * (q.x * q.x - .06));  // one curled fibre
-  float w = mix(.011, .05, vBlur);
-  float a = (1. - smoothstep(w * .3, w, d)) * smoothstep(.5, .15, abs(q.x)); // fine, tapering ends
-  a += exp(-dot(q, q) * 40.) * .05;                  // a breath of fluff
-  a *= vAlpha * mix(.95, .28, vBlur);
+  float w = mix(.011, .085, vBlur);
+  float a = (1. - smoothstep(w * .25, w, d)) * smoothstep(.5, .12 + vBlur * .1, abs(q.x)); // fine, tapering ends
+  a += exp(-dot(q, q) * mix(40., 14., vBlur)) * mix(.05, .1, vBlur); // a breath of fluff
+  a *= vAlpha * mix(.95, .2, vBlur);
   if (a < .004) discard;
-  gl_FragColor = vec4(vec3(1., .93, .8) * vLight, a);
+  gl_FragColor = vec4(vec3(1., .953, .84) * vLight, a);
 }`;
 
 // ---------- sparks: one point each; the sprite draws a motion streak along its screen velocity ----------
@@ -175,7 +203,7 @@ attribute vec4 aSpark;    // birth, life, speed, seed
 uniform vec2 uRes;        // drawing buffer, px
 uniform float uDpr;
 varying vec2 vDir;
-varying float vLen, vSize, vHeat, vAlpha;
+varying float vLen, vSize, vHeat, vAlpha, vGlint;
 vec3 at(vec3 o, vec3 v, float s) { return o + v * s + vec3(0., -3.25, 0.) * s * s; }
 void main() {
   float born = aSpark.x, life = aSpark.y, r = aSpark.w;
@@ -197,6 +225,7 @@ void main() {
   vLen = min(len, vSize - pad) / vSize;
   vHeat = 1. - ta / life;
   vAlpha = alive * smoothstep(0., .02, age) * (1. - smoothstep(.6, 1., ta / life));
+  vGlint = smoothstep(T_STITCH + .2, T_STITCH + .8, born); // stitching: tiny cream glints, not orange sparks
   gl_Position = vec4((na + nb) * .5, a.z / a.w, 1.);
   gl_PointSize = vSize * alive;
 }`;
@@ -204,20 +233,21 @@ void main() {
 const SPARK_FRAG = /* glsl */ `
 uniform float uDpr;
 varying vec2 vDir;
-varying float vLen, vSize, vHeat, vAlpha;
+varying float vLen, vSize, vHeat, vAlpha, vGlint;
 void main() {
   vec2 q = vec2(gl_PointCoord.x - .5, .5 - gl_PointCoord.y);
   float along = dot(q, vDir), across = dot(q, vec2(-vDir.y, vDir.x));
   float da = max(abs(along) - vLen * .5, 0.);
   float dist = length(vec2(da, across)) * vSize;            // px from the streak's core
-  float w = mix(.9, 1.6, vHeat) * uDpr;
+  float w = mix(.9, 1.6, vHeat) * uDpr * mix(1., .75, vGlint);
   float a = exp(-dist * dist / (w * w)) * vAlpha;
   a *= .55 + .45 * smoothstep(-.5, .5, along / max(vLen, .001)); // brighter head
-  vec3 col = mix(vec3(.9, .16, .02), mix(vec3(1., .55, .12), vec3(1., .95, .78), smoothstep(.55, 1., vHeat)), smoothstep(.0, .5, vHeat));
-  gl_FragColor = vec4(col * a * 1.8, 1.);
+  vec3 orange = mix(vec3(.9, .16, .02), mix(vec3(1., .55, .12), vec3(1., .95, .78), smoothstep(.55, 1., vHeat)), smoothstep(.0, .5, vHeat));
+  vec3 col = mix(orange, vec3(1., .953, .84), vGlint);
+  gl_FragColor = vec4(col * a * mix(1.8, 1.1, vGlint), 1.);
 }`;
 
-// ---------- backdrop: warm light → brushed steel, lit by the hot tip ----------
+// ---------- backdrop: burgundy room + beam → dark brushed steel → burgundy flood for the title ----------
 const WALL_VERT = /* glsl */ `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW,1.); }`;
 const WALL_FRAG = /* glsl */ `
 ${COMMON}
@@ -228,24 +258,36 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 void main() {
   float t = uTime;
   vec2 p = vW.xy;
-  // scene 1: nero room, one warm sunbeam from top-left
-  float beam = exp(-pow(dot(p - vec2(-1.2, 0.), vec2(.8, -.6)) , 2.) * .35);
-  vec3 warm = vec3(.05, .035, .03) + vec3(.42, .2, .09) * beam * .55 + vec3(.25, .06, .05) * exp(-dot(p, p) * .08) * .4;
-  // steel: brushed horizontally, a cool sheen band, scratches
+  // scenes 1-2: nero room, deep wine walls, one burgundy-warm beam from top-left with cream dust in it
+  float beam = beamAt(p);
+  float glow = exp(-dot(p * vec2(.55, .8), p * vec2(.55, .8)) * .35);
+  vec3 room = mix(NERO, WINE, glow * .85) + BURG * beam * .55 + CREAM * beam * beam * .05;
+  // scene 2: the beam tightens into a spotlight on the spinning thread, and a thin anamorphic streak crosses it
+  float spin = smoothstep(T_GATHER, T_GATHER + 1.4, t) * (1. - smoothstep(T_DIVE - .5, T_DIVE + .4, t));
+  float sy = mix(1.5, -1.5, ease((t - T_GATHER - .6) / (T_DIVE - T_GATHER - .6)));
+  float streak = exp(-pow((p.y - sy) * 22., 2.)) * exp(-abs(p.x) * .45) + exp(-pow((p.y - sy) * 5., 2.)) * exp(-abs(p.x) * 1.2) * .25;
+  room += BURG * exp(-dot(p * vec2(1.3, .45), p * vec2(1.3, .45))) * .45 * spin + CREAM * streak * .32 * spin;
+  // scenes 3-4: dark steel, brushed horizontally, scratches, a cold overhead sheen
   float brush = n2(vec2(p.x * 3., p.y * 220.)) * .6 + n2(vec2(p.x * .8, p.y * 60.)) * .4;
   float scratch = smoothstep(.985, 1., n2(vec2(p.x * 1.5 + p.y * 7., p.y * 1.5 - p.x * 9.)));
-  vec3 steel = vec3(.085, .088, .095) * (.75 + .5 * brush) + scratch * .05;
-  steel += vec3(.13, .12, .11) * exp(-pow(p.y - .9 - p.x * .15, 2.) * .6) * (.6 + .4 * brush); // overhead lamp sheen
-  // the hot tip lights the steel
+  vec3 steel = vec3(.07, .072, .078) * (.75 + .5 * brush) + scratch * .045;
+  steel += vec3(.11, .11, .115) * exp(-pow(p.y - 1.1 - p.x * .15, 2.) * .6) * (.6 + .4 * brush);
+  // the hot tip lights the steel: orange at the hit, cream once it stitches
   float hot = smoothstep(T_HIT - .2, T_HIT + .05, t) * (1. - smoothstep(T_STITCHED + .1, T_TITLE + .8, t));
   float flash = exp(-pow((t - T_HIT) * 5., 2.));
+  vec3 tipC = mix(vec3(1., .45, .14), CREAM * .7, smoothstep(T_STITCH - .2, T_STITCH + .9, t));
   vec3 tip = tipAt(t);
   float d = length(p - tip.xy);
-  steel += vec3(1., .45, .14) * (exp(-d * d * 3.) * .5 * hot + exp(-d * d * .6) * flash * .6) * (.7 + .3 * brush);
-  // after the stitch: a warm spotlight on the mark
-  steel += vec3(.22, .12, .07) * exp(-dot(p, p) * .18) * smoothstep(T_STITCHED - 1., T_TITLE + 1., t);
+  steel += tipC * (exp(-d * d * 3.) * .5 * hot + exp(-d * d * .6) * flash * .6) * (.7 + .3 * brush);
+  // scene 4: a burgundy key light warms the steel around the mark
+  float key = smoothstep(T_STITCH - .4, T_STITCH + 1.6, t);
+  steel += BURG * exp(-dot(p, p) * .16) * .32 * key;
+  // scene 5: burgundy floods the wall (the stitches stay), one soft spotlight from above
+  float flood = smoothstep(T_STITCHED - .2, T_TITLE + 1.4, t);
+  vec3 title = mix(NERO, WINE, exp(-dot(p * vec2(.12, .2), p * vec2(.12, .2)))) + BURG * exp(-pow(p.y - 2.2, 2.) * .05 - p.x * p.x * .035) * .6;
+  title *= .92 + .08 * brush;
   float k = smoothstep(T_DIVE - .3, T_HIT - .1, t);
-  vec3 col = mix(warm, steel, k);
+  vec3 col = mix(mix(room, steel, k), title, flood);
   gl_FragColor = vec4(col, 1.);
 }`;
 
@@ -305,7 +347,7 @@ export async function createFilm({ dpr, state, lite }: { dpr: number; state: Fil
 function build(dpr: number, state: FilmState, lite: boolean): Live {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(dpr);
-  renderer.setClearColor(0x0d0b0a, 1);
+  renderer.setClearColor(0x141211, 1);
   const mark = markTexture();
   const shared = { uTime: { value: 0 }, uDZ: { value: mark.tex }, uDZLen: { value: mark.len } };
 
@@ -347,7 +389,8 @@ function build(dpr: number, state: FilmState, lite: boolean): Live {
   const NF = lite ? 380 : 720;
   const seed = new Float32Array(NF * 4);
   for (let i = 0; i < NF; i++) {
-    seed.set([(Math.random() - 0.5) * 11, (Math.random() - 0.5) * 6.5 + 0.6, Math.random() * 5.5 - 1.2, Math.random()], i * 4);
+    // a deep room: far fibres (z −3) sit in focus, near ones (z 4.5) drift right past the lens
+    seed.set([(Math.random() - 0.5) * 11, (Math.random() - 0.5) * 8 + 0.4, Math.random() * 7.5 - 3, Math.random()], i * 4);
   }
   const fg = new THREE.BufferGeometry();
   fg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(NF * 3), 3));
@@ -401,9 +444,9 @@ function build(dpr: number, state: FilmState, lite: boolean): Live {
     resize(w, h) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      // the mark (~2.45 × 2.5 units) fills ~60% of the window's height, never more than ~55% of its width
+      // the mark (~2.45 × 2.5 units) fills ~70% of the window's height when stitched, never more than ~63% of its width
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      base = Math.max(4.1 / (2 * tan), 4.45 / (2 * tan * camera.aspect));
+      base = Math.max(3.6 / (2 * tan), 3.9 / (2 * tan * camera.aspect));
       px = h;
       su.uRes.value.set(w * dpr, h * dpr);
       camera.updateProjectionMatrix();
@@ -419,17 +462,20 @@ function build(dpr: number, state: FilmState, lite: boolean): Live {
       drawnAt = t;
       state.dirty = false;
       shared.uTime.value = t;
-      // one continuous camera: a slow push through the fibres, settle on the wall, then pull back for the title
+      // one continuous camera: a slow push through the fibres; it leans in on the spark hit (bottom-left of the mark,
+      // brought toward the centre), eases back so the stitched mark sits big and dead centre, then pulls back for the title
       const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-      const push = ease(t / T.hit) * 0.18;
-      const pull = ease((t - T.title + 0.3) / 3.2);
-      const z = base * (1.15 - push + pull * 0.95);
+      const hit = ease((t - T.dive) / (T.hit - T.dive)) * (1 - ease((t - T.stitch) / 2));
+      const pull = ease((t - T.title + 0.3) / 3.4);
+      const z = base * (1.2 - 0.2 * ease(t / T.dive) - 0.16 * hit + pull * 0.95);
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const lift = pull * 0.56 * z * tan; // the mark rises above the title
-      camera.position.set(Math.sin(t * 0.21) * 0.12 - 0.15 * (1 - ease(t / T.hit)), Math.cos(t * 0.17) * 0.07 - lift, z);
-      camera.lookAt(0, -lift, 0);
+      const tx = DZ_START.x * 0.6 * hit;
+      const ty = DZ_START.y * 0.6 * hit - lift;
+      camera.position.set(tx + Math.sin(t * 0.21) * 0.12 - 0.15 * (1 - ease(t / T.hit)), ty + Math.cos(t * 0.17) * 0.07, z);
+      camera.lookAt(tx, ty, 0);
       fu.uScale.value = px * dpr;
-      fu.uFocus.value = z - 0.6;
+      fu.uFocus.value = z + 1.8;
       renderer.render(scene, camera);
     },
     dispose() {

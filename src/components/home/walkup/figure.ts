@@ -372,3 +372,12 @@ export function dissolveMask(a: number) {
   masks[level] = c;
   return c;
 }
+
+// How each placeholder figure is dressed (colours sampled from the real product photos / lineup).
+export const FIGS: FigureLook[] = [
+  { top: { kind: "polo", colour: "#4f9e6a", stripes: ["#4f9e6a", "#3d6cc4"], collar: "#efe4c9" }, bottom: { kind: "jogger", colour: "#1a191b" } },
+  { top: { kind: "oversized", colour: "#d9c7a6" }, bottom: { kind: "jogger", colour: "#d6ad80", panel: "#c49a6c" } },
+  { top: { kind: "polo", colour: "#c9dcd3" }, bottom: { kind: "jogger", colour: "#1a191b" } },
+  { top: { kind: "polo", colour: "#1c2036" }, bottom: { kind: "jogger", colour: "#d6ad80", panel: "#c49a6c" } },
+  { top: { kind: "polo", colour: "#c2b3a2" }, bottom: { kind: "jogger", colour: "#8f8c88", melange: true } },
+];

@@ -11,8 +11,8 @@ import GsmSwatch from "./GsmSwatch";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const ICON = "size-11 md:size-12 fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5]";
-const CARDS: { title: string; line: string; icon: ReactNode }[] = [
+export const ICON = "size-11 md:size-12 fill-none stroke-current [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5]";
+export const CARDS: { title: string; line: string; icon: ReactNode }[] = [
   {
     title: "100% Combed Cotton",
     line: "No polyester. Ever.",
@@ -73,7 +73,7 @@ const nearest = (g: number) => STOPS.reduce((a, b) => (Math.abs(b.gsm - g) < Mat
 const pct = (g: number) => ((g - 180) / 100) * 100;
 
 /** One glass card: tilts toward the cursor (max 8°) with a light sweep; lifts on tap (touch). */
-function Card({ i, title, line, icon }: { i: number; title: string; line: string; icon: ReactNode }) {
+export function Card({ i, title, line, icon }: { i: number; title: string; line: string; icon: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;

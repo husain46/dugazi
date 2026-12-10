@@ -12,7 +12,13 @@ const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i;
  * Scene 14a: DZ Circle signup. Burgundy glass, email + magnetic Join. No backend: the email is checked, then a thread
  * stitches a checkmark and "You're in." Nothing is sent or stored.
  */
-export default function DzCircle() {
+export default function DzCircle({
+  title = "Join the DZ Circle",
+  sub = "10% off your first order. Drops before anyone else.",
+}: {
+  title?: string;
+  sub?: string;
+}) {
   const [state, setState] = useState<"idle" | "error" | "done">("idle");
   const [shake, setShake] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -35,8 +41,8 @@ export default function DzCircle() {
       <Logo className="pointer-events-none absolute -right-[8vw] top-1/2 size-[min(70vw,760px)] -translate-y-1/2 text-cream/[0.05]" title="" />
 
       <div className="glass relative mx-auto max-w-[920px] px-6 py-12 md:px-16 md:py-16">
-        <SectionHeading eyebrow="DZ Circle" sub="10% off your first order. Drops before anyone else." align="center">
-          <span id="circle-title">Join the DZ Circle</span>
+        <SectionHeading eyebrow="DZ Circle" sub={sub} align="center">
+          <span id="circle-title">{title}</span>
         </SectionHeading>
 
         <div className="relative mx-auto mt-10 min-h-[132px] max-w-[560px] md:mt-12">

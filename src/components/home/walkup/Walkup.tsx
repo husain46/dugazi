@@ -8,7 +8,7 @@ import SlashLabel from "@/components/ui/SlashLabel";
 import { formatPrice, getProduct, looks } from "@/data/products";
 import { scrub } from "@/components/SmoothScroll";
 import { finePointer, lowEnd, reducedMotion } from "@/lib/motion";
-import type { FigureLook } from "./figure";
+import { FIGS } from "./figure";
 import { createFrameStore, loadPic, type Pic } from "./frames";
 import Lineup, { Thumb, type Piece } from "./Lineup";
 import { createRenderer, EXIT, LINEUP, LINEUP_AT, lookAt, SEG, TOTAL, type Layout, type Rect, type Settle } from "./scene";
@@ -23,14 +23,6 @@ export type WalkupMedia = {
   lineup: { desktop: string; mobile: string; matte?: string | null } | null;
 };
 
-// How each placeholder figure is dressed (colours sampled from the real product photos / lineup).
-const FIGS: FigureLook[] = [
-  { top: { kind: "polo", colour: "#4f9e6a", stripes: ["#4f9e6a", "#3d6cc4"], collar: "#efe4c9" }, bottom: { kind: "jogger", colour: "#1a191b" } },
-  { top: { kind: "oversized", colour: "#d9c7a6" }, bottom: { kind: "jogger", colour: "#d6ad80", panel: "#c49a6c" } },
-  { top: { kind: "polo", colour: "#c9dcd3" }, bottom: { kind: "jogger", colour: "#1a191b" } },
-  { top: { kind: "polo", colour: "#1c2036" }, bottom: { kind: "jogger", colour: "#d6ad80", panel: "#c49a6c" } },
-  { top: { kind: "polo", colour: "#c2b3a2" }, bottom: { kind: "jogger", colour: "#8f8c88", melange: true } },
-];
 const LINES = ["Born on the court.", "Only cotton allowed.", "Gets softer every wash.", "Honestly made.", "Made in India."];
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Scroll per timeline unit, in screen heights. */
